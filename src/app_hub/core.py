@@ -916,10 +916,32 @@ def check_browser_zip(path):
         raise HubError(f"{os.path.basename(path)} is not a browser extension") from None
 
 
+def browser_native_host(app, target, remove=False, log=None):
+    """A browser extension that ships native-host/install.sh (e.g. Inkwell PDF's save helper):
+    run it as the user (no password) to register, update or remove its native messaging host."""
+    script = os.path.join(target, "native-host", "install.sh")
+    if not os.path.isfile(script) or not shutil.which("bash"):
+        return False
+    try:
+        r = subprocess.run(["bash", script] + (["--remove"] if remove else []), cwd=os.path.dirname(script),
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        if log:
+            log(f"{app.name}: helper not {'removed' if remove else 'set up'} ({e})")
+        return False
+    if log:
+        if r.returncode == 0:
+            log(f"{app.name}: helper {'removed' if remove else 'set up for your browsers'}")
+        else:
+            log(f"{app.name}: helper not {'removed' if remove else 'set up'}: {r.stdout.strip()[-300:]}")
+    return r.returncode == 0
+
+
 def install_browser_app(app, path, log=None):
     """Browser-extension app: unpack the release .zip into its Documents folder (no password)."""
     target = browser_extension_dir(app.browser)
     unpack_browser_zip(path, target, os.path.basename(path))
+    browser_native_host(app, target, log=log)
     if log:
         log(f"{app.name}: unpacked into {target}. First time: load that folder with Load unpacked "
             "in brave://extensions (or chrome://extensions). After an update: click Reload on its card there.")
@@ -1069,6 +1091,7 @@ def uninstall_extension(app, log=None):
     """Remove an extension (system ones through the helper). Returns (rc, output)."""
     if app.browser:
         path = browser_extension_dir(app.browser)
+        browser_native_host(app, path, remove=True, log=log)
         shutil.rmtree(path, ignore_errors=True)
         if log:
             log(f"removed {path}; also click Remove on its card in the browser's extensions page")
