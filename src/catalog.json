@@ -152,6 +152,15 @@
       "gdm": true
     },
     {
+      "id": "inkwell-pdf-desktop",
+      "name": "Inkwell PDF",
+      "summary": "Desktop app: write on PDFs, comments, AI sidebar; saves straight into the PDF",
+      "repo": "Hafij-DEU/inkwell-pdf",
+      "package": "inkwell-pdf",
+      "desktop": "Inkwell PDF.desktop",
+      "asset_pattern": "^inkwell-pdf_.*_amd64\\.deb$"
+    },
+    {
       "id": "inkwell-pdf",
       "name": "Inkwell PDF",
       "summary": "Write on PDFs like Xournal++ in Brave or Chrome, with an AI sidebar",
