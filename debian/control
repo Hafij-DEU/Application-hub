@@ -10,7 +10,7 @@ Section: admin
 Priority: optional
 Homepage: https://github.com/Hafij-DEU/Application-hub
 Description: install, update and uninstall apps from any channel
- App Hub installs and updates Craft Suite, Markd, Draco Download Manager,
+ App Hub installs and updates Craft Suite, Draco Download Manager,
  DocScan, Extendo and Astra Player from their GitHub releases, with SHA-256 checks.
  .
  It also lists every installed desktop app (deb, snap, Flatpak, AppImage)

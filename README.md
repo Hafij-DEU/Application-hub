@@ -77,7 +77,6 @@ From then on, App Hub updates itself from its own banner at the top of My Apps.
 | App | What it is | Repository |
 |---|---|---|
 | Craft Suite | Word, Slide, Spreadsheet and Markd in one window | [Hafij-BGE/software](https://github.com/Hafij-BGE/software) |
-| Markd | Markdown reader and editor | [Hafij-BGE/markd](https://github.com/Hafij-BGE/markd) |
 | Draco Download Manager | Fast multi-connection download manager | [Hafij-BGE/draco-dm](https://github.com/Hafij-BGE/draco-dm) |
 | DocScan | Scan documents with your camera and export PDF | [Hafij-DEU/Scan](https://github.com/Hafij-DEU/Scan) |
 | Extendo | Use an Android tablet as a second monitor | [Hafij-BGE/Second-monitor](https://github.com/Hafij-BGE/Second-monitor) |
@@ -116,7 +115,7 @@ Everything in the window also works from a terminal:
 |---|---|
 | `app-hub` | Open the window (`--page updates\|my-apps\|library\|all-apps\|ai\|cleaner`) |
 | `app-hub list [--json]` | Your GitHub apps: installed vs latest |
-| `app-hub install markd` · `update [APP…]` · `remove extendo` | Manage GitHub apps and extensions (`install fusion-desk`) |
+| `app-hub install draco` · `update [APP…]` · `remove extendo` | Manage GitHub apps and extensions (`install fusion-desk`) |
 | `app-hub update-all [--apps-only] [--include-phased] [-y]` | Update everything with one password |
 | `app-hub update-all --dry-run [--json]` | List pending app and system updates; install nothing |
 | `app-hub apps [--channel snap] [--no-updates]` | Every installed app with channel and updates |

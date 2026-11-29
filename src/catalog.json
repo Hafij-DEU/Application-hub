@@ -23,14 +23,6 @@
       "desktop": "craft-suite.desktop"
     },
     {
-      "id": "markd",
-      "name": "Markd",
-      "summary": "Markdown reader and editor",
-      "repo": "Hafij-BGE/markd",
-      "package": "markd",
-      "desktop": "markd.desktop"
-    },
-    {
       "id": "draco",
       "name": "Draco Download Manager",
       "summary": "Fast multi-connection download manager",
