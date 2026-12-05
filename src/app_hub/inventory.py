@@ -322,8 +322,9 @@ def list_appimage():
         stem = os.path.basename(path)[:-9]
         m = re.search(r"[-_ ]v?(\d+(?:\.\d+)+)", stem)
         name = (info.get_name() if info else "") or re.split(r"[-_ ]v?\d", stem)[0] or stem
+        version = (info.get_string("X-AppImage-Version") if info else "") or (m.group(1) if m else "")
         apps.append(SysApp(
-            "appimage", path, name, version=m.group(1) if m else "", size=os.path.getsize(path),
+            "appimage", path, name, version=version, size=os.path.getsize(path),
             desktop=desktop, icon=_icon_string(info) or "application-x-executable",
             source=os.path.dirname(path).replace(HOME, "~", 1)))
     return apps

@@ -8,7 +8,7 @@ Icon=io.github.hafij_bge.AppHub
 Terminal=false
 Categories=System;PackageManager;
 Keywords=install;update;uninstall;software;apps;deb;snap;flatpak;appimage;cleaner;
-MimeType=application/vnd.debian.binary-package;
+MimeType=application/vnd.debian.binary-package;application/vnd.appimage;application/x-iso9660-appimage;application/vnd.flatpak;application/vnd.flatpak.ref;
 StartupNotify=true
 Actions=updates;
 

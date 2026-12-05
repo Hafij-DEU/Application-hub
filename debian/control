@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Hafij-BGE <mdhafijur.rahman@ogr.deu.edu.tr>
 Installed-Size: @SIZE@
 Depends: python3 (>= 3.10), python3-gi, python3-apt, gir1.2-gtk-4.0 (>= 4.14), gir1.2-adw-1 (>= 1.5), pkexec | policykit-1, apt, dpkg
-Recommends: polkitd
+Recommends: polkitd, squashfs-tools
 Suggests: snapd, flatpak
 Section: admin
 Priority: optional

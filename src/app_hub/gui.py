@@ -13,7 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from . import APP_ID, __version__, ai, cleaner, core, favorites, history, inventory, library, updates  # noqa: E402
-from . import planner_glass  # noqa: E402
+from . import planner_glass, portable  # noqa: E402
 
 ICON_DIR = os.path.join(core.LIB_DIR, "icons")
 CSS = """
@@ -1818,9 +1818,10 @@ class Window(Adw.ApplicationWindow):
         self.stack = Adw.ViewStack()
         header.set_title_widget(Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE))
         header.pack_start(flat_button("view-refresh-symbolic", "Refresh", self.refresh_current))
-        header.pack_start(flat_button("document-open-symbolic", "Install a .deb file", self.pick_deb))
+        header.pack_start(flat_button("document-open-symbolic", "Install a file (.deb, AppImage, Flatpak)",
+                                       self.pick_deb))
         menu = Gio.Menu()
-        menu.append("Install .deb File…", "win.install-deb")
+        menu.append("Install a File…", "win.install-deb")
         menu.append("Update Everything…", "win.update-everything")
         menu.append("Activity Log", "win.log")
         menu.append("Preferences", "win.preferences")
@@ -2382,15 +2383,26 @@ class Window(Adw.ApplicationWindow):
         dialog.connect("response", lambda _d, r: r == "install" and self.install_recipe(recipe))
         dialog.present(self)
 
-    # --- .deb files ---
+    # --- package files: .deb, AppImage, Flatpak ---
 
     def pick_deb(self):
-        flt = Gtk.FileFilter(name="Debian packages (.deb)")
-        flt.add_pattern("*.deb")
-        flt.add_mime_type("application/vnd.debian.binary-package")
         store = Gio.ListStore.new(Gtk.FileFilter)
-        store.append(flt)
-        dialog = Gtk.FileDialog(title="Install a .deb file", filters=store, default_filter=flt)
+        every = Gtk.FileFilter(name="All app files (.deb, AppImage, Flatpak)")
+        kinds = [("Debian packages (.deb)", ["*.deb"], ["application/vnd.debian.binary-package"]),
+                 ("AppImages", ["*.AppImage", "*.appimage"], ["application/vnd.appimage"]),
+                 ("Flatpak bundles and refs", ["*.flatpak", "*.flatpakref"],
+                  ["application/vnd.flatpak", "application/vnd.flatpak.ref"])]
+        store.append(every)
+        for name, patterns, mimes in kinds:
+            flt = Gtk.FileFilter(name=name)
+            for pat in patterns:
+                flt.add_pattern(pat)
+                every.add_pattern(pat)
+            for mime in mimes:
+                flt.add_mime_type(mime)
+                every.add_mime_type(mime)
+            store.append(flt)
+        dialog = Gtk.FileDialog(title="Install a file", filters=store, default_filter=every)
 
         def done(dlg, result):
             try:
@@ -2398,8 +2410,91 @@ class Window(Adw.ApplicationWindow):
             except GLib.Error:
                 return
             if f and f.get_path():
-                self.open_deb(f.get_path())
+                self.open_file(f.get_path())
         dialog.open(self, None, done)
+
+    def open_file(self, path):
+        kind = portable.kind_of(path)
+        if kind == "appimage":
+            self.open_appimage(path)
+        elif kind in ("flatpak", "flatpakref"):
+            self.open_flatpak(path, kind)
+        else:
+            self.open_deb(path)
+
+    def _confirm_file(self, heading, body, title, work):
+        dialog = Adw.AlertDialog(heading=heading, body=body)
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("install", "Install")
+        dialog.set_response_appearance("install", Adw.ResponseAppearance.SUGGESTED)
+        dialog.connect("response", lambda _d, resp: resp == "install" and self.run_job(title, work))
+        dialog.present(self)
+
+    def open_appimage(self, path):
+        info = portable.appimage_info(path)
+        if info["tmp"]:
+            shutil.rmtree(info["tmp"], ignore_errors=True)
+        try:
+            with open(path, "rb") as f:
+                elf = f.read(4) == b"\x7fELF"
+        except OSError as e:
+            self.alert("Cannot read the file", str(e))
+            return
+        if not elf:
+            self.alert("Not an AppImage", f"{path} is not an executable AppImage.")
+            return
+        name = info["name"] or os.path.basename(path)[:-9]
+        dest = os.path.join(portable.APPIMAGE_HOME, portable.slug(name) + ".AppImage")
+        version = info["version"] or portable.version_from_name(os.path.basename(path))
+        action = "Replaces the copy that is there" if os.path.exists(dest) and \
+            os.path.realpath(dest) != os.path.realpath(path) else "New install"
+        body = (f"{info['summary']}\n\n" if info["summary"] else "") + \
+            (f"Version: {version}\n" if version else "") + \
+            (f"{action}\nSize: {core.human_size(os.path.getsize(path))}\n"
+             f"Copied to: {dest.replace(inventory.HOME, '~', 1)}\n"
+             "Gets a launcher in your app grid. No password needed.\n\n"
+             "An AppImage runs with your user's full access. Only install it if you trust its source.")
+
+        def work(log):
+            try:
+                portable.install_appimage(path, name, log=log)
+            except (core.HubError, OSError) as e:
+                log(str(e))
+                return 1, str(e)
+            return 0, ""
+        self._confirm_file(f"Install {name}?", body, f"Install {name}", work)
+
+    def open_flatpak(self, path, kind):
+        if not shutil.which("flatpak"):
+            self.alert("Flatpak is not installed", "Install it first: sudo apt install flatpak")
+            return
+        try:
+            if kind == "flatpakref":
+                ref = portable.flatpakref_info(path)
+                app_id, name = ref.get("Name", ""), ref.get("Title") or ref.get("Name", "")
+                source = f"From: {ref.get('Url', 'unknown')}\n"
+            else:
+                app_id = portable.bundle_app_id(path)
+                name, source = app_id or os.path.basename(path), \
+                    "Its runtime comes from Flathub (added to your Flatpaks if missing).\n"
+        except core.HubError as e:
+            self.alert("Not a Flatpak file", str(e))
+            return
+        if not app_id:
+            self.alert("Not a Flatpak file", f"{path} has no Flatpak app in it.")
+            return
+        action = "Reinstalls or updates it" if portable.flatpak_installed(app_id) else "New install"
+        body = (f"App: {app_id}\n{action}\nSize: {core.human_size(os.path.getsize(path))}\n{source}"
+                "Installed for your user only, no password needed.")
+
+        def work(log):
+            try:
+                portable.install_flatpak(path, log)
+            except core.HubError as e:
+                log(str(e))
+                return 1, str(e)
+            return 0, ""
+        self._confirm_file(f"Install {name}?", body, f"Install {name}", work)
 
     def open_deb(self, path):
         r = core._run(["dpkg-deb", "-f", path, "Package", "Version", "Architecture", "Description",
@@ -2478,8 +2573,9 @@ class Application(Adw.Application):
         win = self.window()
         win.present()
         for f in files:
-            if f.get_path() and f.get_path().endswith(".deb"):
-                GLib.idle_add(lambda p=f.get_path(): win.open_deb(p) and False)
+            path = f.get_path()
+            if path and (path.endswith(".deb") or portable.kind_of(path)):
+                GLib.idle_add(lambda p=path: win.open_file(p) and False)
                 break
 
     def on_about(self, *_):

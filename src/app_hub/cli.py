@@ -185,10 +185,19 @@ def cmd_recent(args):
     return 0
 
 
-def cmd_install_deb(args):
+def cmd_install_file(args):
+    """A local .deb (with its dependencies), .AppImage, .flatpak bundle or .flatpakref."""
+    from . import portable
     path = os.path.abspath(args.file)
     if not os.path.isfile(path):
         raise core.HubError(f"no such file: {args.file}")
+    kind = portable.kind_of(path)
+    if kind == "appimage":
+        portable.install_appimage(path, args.name or "", log=print)
+        return 0
+    if kind in ("flatpak", "flatpakref"):
+        print(f"installed {portable.install_flatpak(path, print) or 'the Flatpak'} for this user")
+        return 0
     rc, _ = core.run_helper([["install-deb", "", path]], print)
     return rc
 
@@ -352,9 +361,11 @@ def main(argv=None):
     p.set_defaults(func=cmd_apps)
     p = sub.add_parser("recent", help="list recently uninstalled apps")
     p.set_defaults(func=cmd_recent)
-    p = sub.add_parser("install-deb", help="install a local .deb file with its dependencies")
+    p = sub.add_parser("install-file", aliases=["install-deb"],
+                       help="install a local .deb (with dependencies), .AppImage, .flatpak or .flatpakref")
     p.add_argument("file")
-    p.set_defaults(func=cmd_install_deb)
+    p.add_argument("--name", help="AppImage: name for its launcher (default: read from the AppImage)")
+    p.set_defaults(func=cmd_install_file)
     p = sub.add_parser("ai", help="ask Gemini how to install an app (lists verified options)")
     p.add_argument("query", nargs="+")
     p.set_defaults(func=cmd_ai)
@@ -381,7 +392,8 @@ def main(argv=None):
     p.set_defaults(func=cmd_favorites)
 
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0].endswith(".deb") and os.path.isfile(argv[0]):
+    if argv and argv[0].lower().endswith((".deb", ".appimage", ".flatpak", ".flatpakref")) \
+            and os.path.isfile(argv[0]):
         from .gui import run
         return run([os.path.abspath(argv[0])])
     args = parser.parse_args(argv)

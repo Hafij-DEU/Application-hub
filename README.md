@@ -121,7 +121,7 @@ Everything in the window also works from a terminal:
 | `app-hub apps [--channel snap] [--no-updates]` | Every installed app with channel and updates |
 | `app-hub recent` | Recently uninstalled apps |
 | `app-hub add owner/repo` | Add a GitHub project to the Library |
-| `app-hub install-deb FILE.deb` | Install a local `.deb` with its dependencies |
+| `app-hub install-file FILE` | Install a local `.deb` (with its dependencies), `.AppImage` (to `~/Applications` with a launcher) or `.flatpak` / `.flatpakref` (your user's Flatpaks, no password); `install-deb` still works |
 | `app-hub ai "pdf editor"` | Ask Gemini; every suggestion is verified |
 | `app-hub favorites` | List favorite apps |
 
