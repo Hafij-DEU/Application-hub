@@ -57,6 +57,14 @@
       "desktop": "extendo.desktop"
     },
     {
+      "id": "android-desk",
+      "name": "Android Desk",
+      "summary": "DeX-style desktop for Android phones, no app on the phone",
+      "repo": "Hafij-DEU/android-desk",
+      "package": "android-desk",
+      "desktop": "android-desk.desktop"
+    },
+    {
       "id": "astra-player",
       "name": "Astra Player",
       "summary": "Video and music player with every codec built in",

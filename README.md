@@ -92,6 +92,7 @@ From then on, App Hub updates itself from its own banner at the top of My Apps.
 | Draco Download Manager | Fast multi-connection download manager | [Hafij-BGE/draco-dm](https://github.com/Hafij-BGE/draco-dm) |
 | DocScan | Scan documents with your camera and export PDF | [Hafij-DEU/Scan](https://github.com/Hafij-DEU/Scan) |
 | Extendo | Use an Android tablet as a second monitor | [Hafij-BGE/Second-monitor](https://github.com/Hafij-BGE/Second-monitor) |
+| Android Desk | DeX-style desktop for Android phones, no app on the phone | [Hafij-DEU/android-desk](https://github.com/Hafij-DEU/android-desk) |
 | Astra Player | Video and music player with every codec built in | [Hafij-DEU/video-player](https://github.com/Hafij-DEU/video-player) |
 | Toggle Internal Keyboard | Turn the laptop keyboard on/off; auto-fix stuck Shift | [Hafij-DEU/laptop-keyboard-toggle](https://github.com/Hafij-DEU/laptop-keyboard-toggle) |
 
