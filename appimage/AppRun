@@ -1,0 +1,8 @@
+#!/bin/sh
+# App Hub AppImage entry point. App Hub needs the system's Python, GTK 4,
+# libadwaita and python3-apt (the same as the .deb), so they are not bundled:
+# it manages this system's packages and runs the system's apt, dpkg and pkexec.
+HERE=$(dirname "$(readlink -f "$0")")
+export APPDIR="${APPDIR:-$HERE}"
+exec /usr/bin/python3 -Is -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from app_hub.cli import main; sys.exit(main())' \
+    "$HERE/usr/lib/app-hub" "$@"

@@ -1,0 +1,52 @@
+name: AppImage and RPM
+
+# Builds the AppImage and the RPM. On a published release they are attached
+# to it (next to the .deb uploaded by hand); a manual run keeps them as
+# workflow artifacts.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm desktop-file-utils file
+          curl -fsSL -o /usr/local/bin/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /usr/local/bin/appimagetool
+
+      - name: Build
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"   # no FUSE on the runner
+        run: |
+          ./build-appimage.sh
+          ./build-rpm.sh
+          rpm -qip dist/*.rpm
+          rpm -qlp dist/*.rpm | head -20
+          file dist/*.AppImage
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-hub-packages
+          path: |
+            dist/*.AppImage
+            dist/*.rpm
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/*.AppImage dist/*.rpm --clobber

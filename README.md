@@ -36,8 +36,10 @@ And more:
   once. One failing app does not stop the others.
 - 💽 **Free space at a glance.** The bottom bar shows free space on the Ubuntu disk (and `/home` if
   it is separate), with **Free Up Space** to open the Cleaner.
-- 📦 **Install any `.deb`.** Double-click a `.deb` file or use the open button. App Hub shows the
-  version change and size, then installs it with `apt`, so dependencies come along.
+- 📦 **Install any `.deb`, AppImage or Flatpak file.** Double-click the file or use the open button.
+  A `.deb` shows the version change and size, then installs with `apt`, so dependencies come
+  along. An AppImage is copied to `~/Applications` and gets a launcher with its own name and icon.
+  A `.flatpak` bundle or `.flatpakref` goes into your user's Flatpaks. Neither needs a password.
 - ⭐ **Favorites.** Star apps, then install them all on a new machine with one click.
 - 🧭 **Ubuntu staged updates.** Phased (staged-rollout) updates are listed separately and can be
   installed early if you choose.
@@ -67,6 +69,16 @@ url=$(curl -fsSL https://api.github.com/repos/Hafij-DEU/Application-hub/releases
 Or install by hand: download `app-hub_<version>_all.deb` from the
 [latest release](https://github.com/Hafij-DEU/Application-hub/releases/latest), then run
 `sudo apt install ./app-hub_*_all.deb`.
+
+**AppImage:** download `App_Hub-<version>-x86_64.AppImage` from the same release, make it
+executable and run it. It uses the system's Python, GTK 4, libadwaita and `python3-apt` (as the
+`.deb` does), so it fits Ubuntu and Debian; the password prompt names `/usr/bin/python3` because
+the root helper runs from the system Python instead of the AppImage.
+
+**RPM:** `app-hub-<version>-1.noarch.rpm` installs on Fedora and openSUSE
+(`sudo dnf install ./app-hub-*.noarch.rpm`). There is no apt or dpkg there, so `.deb` installs,
+apt updates and My Apps (which ship `.deb` files) do not work; Flatpak, snap, AppImage files, the
+All Apps list and AI Install do.
 
 Requires Ubuntu 24.04 or newer, or Debian 13 (Python 3.10+, GTK 4.14+, libadwaita 1.5+).
 Snap and Flatpak support turns on when `snapd` or `flatpak` is installed.
@@ -164,7 +176,12 @@ Hub turns it on in your `enabled-extensions` setting; it loads at your next logi
 git clone https://github.com/Hafij-DEU/Application-hub.git
 cd Application-hub
 ./build-deb.sh          # creates dist/app-hub_<version>_all.deb
+./build-appimage.sh     # dist/App_Hub-<version>-x86_64.AppImage (needs appimagetool)
+./build-rpm.sh          # dist/app-hub-<version>-1.noarch.rpm (needs rpmbuild)
 ```
+
+The AppImage and RPM are built by `.github/workflows/packages.yml` and attached to every
+published release.
 
 The app is plain Python in `src/app_hub/`: `gui.py` is the window, `cli.py` the terminal front
 end, `core.py` the GitHub and dpkg logic, and `inventory.py` lists apps across channels.

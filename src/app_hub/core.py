@@ -213,7 +213,10 @@ def find_apps(apps, names):
 # --- system state ---------------------------------------------------------
 
 def _run(cmd):
-    return subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True)
+    except OSError as e:        # e.g. no dpkg on an RPM system
+        return subprocess.CompletedProcess(cmd, 127, "", str(e))
 
 
 def dpkg_arch():
@@ -1137,7 +1140,16 @@ def install_plan(items):
 
 
 def helper_command(plan):
-    cmd = [HELPER, json.dumps(plan)]
+    appdir = os.environ.get("APPDIR")
+    if os.environ.get("APPIMAGE") and appdir and \
+            os.path.realpath(HELPER).startswith(os.path.realpath(appdir) + os.sep):
+        # Running from the AppImage: root cannot read the user's FUSE mount, so hand the
+        # helper's code to the system python3 as an argument (a file in /tmp could be
+        # swapped by another process before root runs it).
+        with open(HELPER, encoding="utf-8") as f:
+            cmd = ["/usr/bin/python3", "-I", "-c", f.read(), json.dumps(plan)]
+    else:
+        cmd = [HELPER, json.dumps(plan)]
     return cmd if os.geteuid() == 0 else ["pkexec", *cmd]
 
 
