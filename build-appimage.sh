@@ -13,7 +13,6 @@ stage_files "$APPDIR"
 install -m755 appimage/AppRun "$APPDIR/AppRun"
 cp data/io.github.hafij_bge.AppHub.desktop "$APPDIR/"
 cp data/io.github.hafij_bge.AppHub.svg "$APPDIR/"
-ln -s io.github.hafij_bge.AppHub.svg "$APPDIR/.DirIcon"
 chmod -R u+rwX,go+rX,go-w "$APPDIR"
 if [ "${1:-}" = "--appdir-only" ]; then
     rm -rf dist/AppDir && cp -a "$APPDIR" dist/AppDir
