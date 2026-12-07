@@ -77,7 +77,8 @@ def _unsquash(path, offset, dest, names):
 def appimage_info(path):
     """{name, summary, categories, wmclass, version, icon (temp file or ""), tmp} read from inside an
     AppImage without running it. Missing pieces are empty; the caller removes info["tmp"]."""
-    info = {"name": "", "summary": "", "categories": "", "wmclass": "", "version": "", "icon": "", "tmp": ""}
+    info = {"name": "", "summary": "", "categories": "", "wmclass": "", "version": "", "icon": "", "tmp": "",
+            "electron": False}
     if not shutil.which("unsquashfs"):
         return info
     try:
@@ -88,6 +89,7 @@ def appimage_info(path):
         return info
     top = [line.strip().lstrip("/") for line in listing if line.strip() and "/" not in line.strip().lstrip("/")]
     desktops = [n for n in top if n.endswith(".desktop")]
+    info["electron"] = "chrome-sandbox" in top
     icons = [n for n in top if n == ".DirIcon" or n.lower().endswith((".png", ".svg"))]
     tmp = tempfile.mkdtemp(prefix="app-hub-appimage-")
     info["tmp"] = tmp
@@ -137,6 +139,19 @@ def appimage_info(path):
     return info
 
 
+def userns_blocked():
+    """True when unprivileged user namespaces are off for normal apps (Ubuntu 24.04+ AppArmor default)."""
+    for key, blocked in (("/proc/sys/kernel/apparmor_restrict_unprivileged_userns", "1"),
+                         ("/proc/sys/kernel/unprivileged_userns_clone", "0")):
+        try:
+            with open(key) as f:
+                if f.read().strip() == blocked:
+                    return True
+        except OSError:
+            pass
+    return False
+
+
 def install_appimage(src, name="", summary="", log=print, move=False):
     """Put an AppImage in ~/Applications with a launcher (same name again = replaced).
     Returns (path, desktop file, icon)."""
@@ -169,9 +184,15 @@ def install_appimage(src, name="", summary="", log=print, move=False):
             shutil.rmtree(info["tmp"], ignore_errors=True)
     desktop = os.path.join(DESKTOP_DIR, f"appimage-{base.lower()}.desktop")
     os.makedirs(DESKTOP_DIR, exist_ok=True)
+    # An Electron AppImage needs either a root-owned setuid chrome-sandbox (impossible inside the
+    # FUSE mount) or user namespaces. With namespaces blocked it aborts at once ("The SUID sandbox
+    # helper binary was found, but is not configured correctly"), so start it without the sandbox.
+    args = " --no-sandbox" if info["electron"] and userns_blocked() else ""
+    if args:
+        log("Electron app and user namespaces are blocked: launcher starts it with --no-sandbox")
     entry = ("[Desktop Entry]\nType=Application\n"
              f"Name={desktop_string(name)}\nComment={desktop_string(summary or info['summary'])}\n"
-             f"Exec={desktop_exec_arg(dest)} %U\nIcon={desktop_string(icon_value)}\nTerminal=false\n"
+             f"Exec={desktop_exec_arg(dest)}{args} %U\nIcon={desktop_string(icon_value)}\nTerminal=false\n"
              f"Categories={desktop_string(info['categories']) or 'Utility;'}\n")
     version = info["version"] or version_from_name(os.path.basename(src))
     if version:
