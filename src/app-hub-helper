@@ -14,7 +14,7 @@ PLAN is a JSON list of steps, run in order, stopping at the first failure:
   ["apt-refresh"]  (apt-get update)   ["apt-upgrade-all", "phased"?]  (apt-get upgrade)
   ["keep-going"]   later steps still run after a failure; failures are listed at the end
   ["snap-install", NAME, CHANNEL, "classic"|""]
-  ["snap-refresh", NAME]         ["snap-remove", NAME, REVISION_OR_EMPTY, "purge"|""]
+  ["snap-refresh", NAME, "ignore-running"?]  ["snap-remove", NAME, REVISION_OR_EMPTY, "purge"|""]
   ["flatpak-install", REMOTE, REF]   ["flatpak-update", REF]
   ["flatpak-uninstall", REF, "delete-data"|""]   ["flatpak-unused"]
   ["install-extension", UUID, "/path/ext.zip", "gdm"|""]
@@ -307,6 +307,10 @@ class Runner:
                 cmd.append("--classic")
             return self.run(cmd)
         if op == "snap-refresh":
+            if isinstance(args, list) and len(args) == 2:
+                if args[1] != "ignore-running":
+                    die("snap-refresh takes only 'ignore-running' after the name")
+                return self.run(["snap", "refresh", "--ignore-running", check(SNAP, args[0], "snap")])
             (name,) = need(op, args, 1)
             return self.run(["snap", "refresh", check(SNAP, name, "snap")])
         if op == "snap-remove":

@@ -1179,9 +1179,9 @@ class JobDialog(Adw.Dialog):
     """Confirm a list of apps, then run the job with what it does in view: the step, download
     progress and the live log (uninstalling and Update All, as in App Hub for Windows)."""
 
-    def __init__(self, win, title, heading, rows, extra, action, style, run):
+    def __init__(self, win, title, heading, rows, extra, action, style, run, ask=None):
         super().__init__(title=title, content_width=640, content_height=600)
-        self.win, self.run = win, run
+        self.win, self.run, self.ask = win, run, ask
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT, vexpand=True)
         tv = Adw.ToolbarView(content=self.stack)
         tv.add_top_bar(Adw.HeaderBar())
@@ -1232,10 +1232,16 @@ class JobDialog(Adw.Dialog):
         if self.win.busy:
             self.win.toast("Wait for the current task to finish")
             return
+        if self.ask:   # ask(go): a last question; go(*answers) starts, or it is never called
+            self.ask(self.begin, self)
+        else:
+            self.begin()
+
+    def begin(self, *answers):
         self.heading.set_text(self.get_title() + "…")
         self.stack.set_visible_child_name("work")
         self.set_can_close(False)
-        self.run(self)
+        self.run(self, *answers)
 
     def log(self, line):
         self.log_buffer.insert(self.log_buffer.get_end_iter(), line + "\n")
@@ -2061,7 +2067,33 @@ class Window(Adw.ApplicationWindow):
             if row:
                 _idle(row.set_progress, done, total)
         title = f"Update {pending[0].label}" if len(pending) == 1 else f"Update {len(pending)} apps"
-        self.run_job(title, lambda log: updates.run(pending, log, progress=progress))
+        self.ask_open_snaps({p.obj.id: p.label for p in pending if p.kind == "snap"}, lambda mode: self.run_job(
+            title, lambda log: updates.run(pending, log, progress=progress, snap_mode=mode)))
+
+    def ask_open_snaps(self, snaps, go, parent=None):
+        """snapd will not update a snap while one of its apps is open. When any in `snaps`
+        ({name: label}) is open, ask: close it (and open it again after), update it anyway
+        (the new version starts next time) or cancel. Then go(mode)."""
+        names = inventory.running_snaps(list(snaps))
+        if not names:
+            go("close")
+            return
+        labels = [snaps[n] for n in names]
+        what = labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + " and " + labels[-1]
+        it = "it" if len(labels) == 1 else "them"
+        dialog = Adw.AlertDialog(
+            heading=f"Close {what} to update?",
+            body=(f"{what} {'is' if len(labels) == 1 else 'are'} open, and a snap cannot update while "
+                  f"it runs. App Hub can close {it}, update {it} and open {it} again. Save your work first.\n\n"
+                  f"Or update without closing: the new version starts the next time you open {it}."))
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("ignore", "Update Without Closing")
+        dialog.add_response("close", "Close and Update")
+        dialog.set_response_appearance("close", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response("close")
+        dialog.set_close_response("cancel")
+        dialog.connect("response", lambda _d, r: r != "cancel" and go(r))
+        dialog.present(parent or self)
 
     def sync_update_everything(self):
         if not hasattr(self, "everything_banner"):
@@ -2119,7 +2151,7 @@ class Window(Adw.ApplicationWindow):
                          label="You enter your password once for all of them.")
         total = len(pending) + len(sysup)
 
-        def run(dlg):
+        def run(dlg, mode="close"):
             def progress(app, done, size):
                 _idle(dlg.progress, f"Downloading {app.name}", done, size)
                 row = self.updates_page.row_for(app)
@@ -2127,11 +2159,14 @@ class Window(Adw.ApplicationWindow):
                     _idle(row.set_progress, done, size)
             self.run_job("Update everything",
                          lambda log: updates.run(pending, log, system=system.get_active(),
-                                                 phased=early.get_active(), progress=progress),
+                                                 phased=early.get_active(), progress=progress,
+                                                 snap_mode=mode),
                          dlg.finished, also_log=dlg.log, quiet=True)
+        snaps = {p.obj.id: p.label for p in pending if p.kind == "snap"}
         JobDialog(self, "Update Everything" if not total else
                   f"Install {total} Update{'s' if total != 1 else ''}",
-                  "Updates", rows, [options, note], "Update All", "suggested-action", run).present(self)
+                  "Updates", rows, [options, note], "Update All", "suggested-action", run,
+                  ask=lambda go, dlg: self.ask_open_snaps(snaps, go, dlg)).present(self)
 
     def set_busy(self, busy):
         self.busy = busy
@@ -2336,14 +2371,22 @@ class Window(Adw.ApplicationWindow):
 
     def update_apps(self, apps):
         actions = []
+        snaps = {a.id: a.name for a in apps if a.channel == "snap" and not a.hub_id}
         for app in apps:
             if app.hub_id:
                 actions.append(favorites.install_actions(
                     favorites.Recipe("hub", app.hub_id, app.name, package=app.id)))
-            else:
+            elif app.id not in snaps:
                 actions.append(inventory.update_actions(app))
         names = apps[0].name if len(apps) == 1 else f"{len(apps)} apps"
-        self.run_job(f"Update {names}", lambda log: inventory.execute(*inventory.combine(actions), log))
+
+        def work(log, mode):
+            steps, closed = inventory.snap_refresh_steps(list(snaps), mode, log)
+            try:
+                return inventory.execute(*inventory.combine(actions + [(steps, [], None)]), log)
+            finally:
+                inventory.reopen_snaps(closed)
+        self.ask_open_snaps(snaps, lambda mode: self.run_job(f"Update {names}", lambda log: work(log, mode)))
 
     def reinstall(self, entry):
         if entry.hub_id:

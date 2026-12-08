@@ -35,9 +35,10 @@ def collect(hub_apps, sys_apps):
     return out
 
 
-def run(pending, log, system=False, progress=None, cancel=None, phased=False):
+def run(pending, log, system=False, progress=None, cancel=None, phased=False, snap_mode="close"):
     """Apply `pending` (and optionally every other apt upgrade; `phased` also takes
-    Ubuntu's staged-rollout updates early). Returns (rc, output)."""
+    Ubuntu's staged-rollout updates early). Snaps with an open app are handled per
+    `snap_mode` (see inventory.snap_refresh_steps). Returns (rc, output)."""
     lines = []
 
     def emit(line):
@@ -85,10 +86,11 @@ def run(pending, log, system=False, progress=None, cancel=None, phased=False):
     apt = [p.obj.id for p in pending if p.kind == "apt"]
     if apt and not system:
         plan.append(["apt-upgrade", *apt])
+    snap_steps, closed = inventory.snap_refresh_steps(
+        [p.obj.id for p in pending if p.kind == "snap"], snap_mode, emit)
+    plan += snap_steps
     for p in pending:
-        if p.kind == "snap":
-            plan.append(["snap-refresh", p.obj.id])
-        elif p.kind == "flatpak" and p.obj.installation != "user":
+        if p.kind == "flatpak" and p.obj.installation != "user":
             plan.append(["flatpak-update", p.obj.flatpak_ref])
     if system:
         plan.append(["apt-upgrade-all", "phased"] if phased else ["apt-upgrade-all"])
@@ -100,6 +102,7 @@ def run(pending, log, system=False, progress=None, cancel=None, phased=False):
         if rc == 0:
             for app, _ in staged:
                 core.finish_install(app, emit)
+    inventory.reopen_snaps(closed)  # also after a failure: the user had them open
     if rc in core.AUTH_CANCELLED:
         return rc, "\n".join(lines)
     return (1 if (rc or failed) else 0), "\n".join(lines)

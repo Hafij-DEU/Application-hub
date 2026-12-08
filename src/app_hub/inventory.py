@@ -10,9 +10,11 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import threading
+import time
 from dataclasses import dataclass, field
 
 import gi
@@ -257,6 +259,78 @@ def list_snap():
 def snap_updates():
     out = _run(["snap", "refresh", "--list"]).stdout.splitlines()
     return {line.split()[0]: line.split()[1] for line in out[1:] if len(line.split()) > 2}
+
+
+def snap_pids(name):
+    """PIDs of this user's processes of snap `name`: snapd starts its apps in
+    snap.<name>.<app>-<uuid>.scope cgroups, so the cgroup path names the snap."""
+    tag, me, pids = f"/snap.{name}.", os.getuid(), []
+    for d in os.listdir("/proc"):
+        if not d.isdigit() or int(d) == os.getpid():
+            continue
+        try:
+            if os.stat(f"/proc/{d}").st_uid != me:
+                continue
+            with open(f"/proc/{d}/cgroup") as f:
+                if tag in f.read():
+                    pids.append(int(d))
+        except OSError:
+            continue
+    return pids
+
+
+def running_snaps(names):
+    """The snaps in `names` that have an app open (snapd refuses to refresh those)."""
+    return [n for n in names if snap_pids(n)]
+
+
+def close_snap(name, log, timeout=20):
+    """Ask snap `name`'s open apps to quit (SIGTERM, like closing the window) and wait.
+    True when nothing of it is left running."""
+    pids = snap_pids(name)
+    if not pids:
+        return True
+    log(f"Closing {name} so it can update")
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        time.sleep(0.5)
+        if not snap_pids(name):
+            return True
+    return False
+
+
+def snap_refresh_steps(names, mode, log):
+    """Helper steps that refresh `names`. Open ones: mode "close" quits them first (any
+    that will not close is refreshed with --ignore-running), mode "ignore" refreshes
+    them while they run (the new version starts next time). Returns (steps, closed)."""
+    steps, closed = [], []
+    for name in names:
+        flag = []
+        if snap_pids(name):
+            if mode == "close" and close_snap(name, log):
+                closed.append(name)
+            else:
+                if mode == "close":
+                    log(f"{name} did not close; updating it anyway, restart it to use the new version")
+                flag = ["ignore-running"]
+        steps.append(["snap-refresh", name, *flag])
+    return steps, closed
+
+
+def reopen_snaps(names):
+    """Start again the snaps App Hub closed for their update."""
+    for name in names:
+        try:
+            subprocess.Popen(core.in_own_scope(["snap", "run", name], f"snap.{name}"),
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            pass
 
 
 # --- flatpak --------------------------------------------------------------
