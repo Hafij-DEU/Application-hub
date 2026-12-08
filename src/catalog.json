@@ -132,6 +132,18 @@
       "asset_pattern": "^win11-settings_.*_amd64\\.deb$"
     },
     {
+      "id": "fusion-desk-companion",
+      "name": "Fusion Desk Companion",
+      "summary": "Glossy glass companion app to control the Fusion Desk GNOME Shell extension",
+      "repo": "Hafij-DEU/Fusion-desk-gnome-extension",
+      "package": "fusion-desk-companion",
+      "desktop": "fusion-desk-control.desktop",
+      "asset_pattern": "^fusion-desk-companion_.*_amd64\\.deb$",
+      "replaces": [
+        "fusion-desk-control"
+      ]
+    },
+    {
       "id": "fusion-desk",
       "name": "Fusion Desk",
       "summary": "Taskbar, start menu and widgets in one panel",
