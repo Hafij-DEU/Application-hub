@@ -84,6 +84,9 @@ class App:
     system: bool = False                           # extension goes to /usr/share (needs root), not ~/.local
     gdm: bool = False                              # system extension is also turned on for the login screen
     browser_extensions: list = field(default_factory=list)
+    companions: list = field(default_factory=list)
+    # [{"package": name, "asset_pattern": regex}]: .deb files of the same repo's release that this
+    # app needs installed with it (apt cannot fetch them), e.g. Craft Apps' shared fonts
     # [{"pattern": regex, "folder": "Name/chrome"}]: release .zip files unpacked into Documents
     # with the app (and refreshed when a newer one is released), e.g. Draco's browser extension
     browser: str = ""                              # browser-extension app (section "browser"): the
@@ -1066,9 +1069,36 @@ def root_steps(staged):
     return steps
 
 
+def stage_companions(staged, log=None):
+    """Download the companion .deb files (App.companions) that the staged apps need and that are
+    missing or older than the release. Returns [(App, path)] to install with them."""
+    extra, seen = [], {a.package for a, _ in staged}
+    for app, _ in staged:
+        for c in app.companions:
+            pkg = c.get("package", "")
+            if not pkg or pkg in seen:
+                continue
+            seen.add(pkg)
+            comp = App(id=pkg, name=pkg, summary="", repo=app.repo, package=pkg,
+                       asset_pattern=c.get("asset_pattern", ""))
+            comp.installed = installed_version(pkg)
+            try:
+                comp.release = fetch_release(comp)
+                if comp.installed and not comp.update_available:
+                    continue
+                if log:
+                    log(f"Downloading {comp.release.asset_name}")
+                extra.append((comp, download(comp)))
+            except HubError as e:
+                if log:
+                    log(f"{pkg}: {e}")
+    return extra
+
+
 def install_staged(staged, log=None):
     """Install downloaded apps: personal extensions directly, the rest with one password
     prompt. Returns (rc, output)."""
+    staged = list(staged) + stage_companions(staged, log)
     failed, out = 0, ""
     for app, path in staged:
         if (app.extension and not app.system) or app.browser:

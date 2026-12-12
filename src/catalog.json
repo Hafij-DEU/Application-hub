@@ -181,6 +181,51 @@
       "section": "browser",
       "browser": "Inkwell PDF Browser Extension",
       "asset_pattern": "^inkwell-pdf-.*\\.zip$"
+    },
+    {
+      "id": "craft-word",
+      "name": "Word",
+      "summary": "Word processor (.docx, .odt, .rtf, .md) with Ask AI and tabs",
+      "repo": "Hafij-BGE/craft-apps",
+      "package": "craft-word",
+      "desktop": "craft-word.desktop",
+      "asset_pattern": "^craft-word_.*_amd64\\.deb$",
+      "companions": [
+        {
+          "package": "craft-apps-fonts",
+          "asset_pattern": "^craft-apps-fonts_.*_all\\.deb$"
+        }
+      ]
+    },
+    {
+      "id": "craft-powerpoint",
+      "name": "PowerPoint",
+      "summary": "Presentations (.pptx) with Ask AI and tabs",
+      "repo": "Hafij-BGE/craft-apps",
+      "package": "craft-powerpoint",
+      "desktop": "craft-powerpoint.desktop",
+      "asset_pattern": "^craft-powerpoint_.*_amd64\\.deb$",
+      "companions": [
+        {
+          "package": "craft-apps-fonts",
+          "asset_pattern": "^craft-apps-fonts_.*_all\\.deb$"
+        }
+      ]
+    },
+    {
+      "id": "craft-excel",
+      "name": "Excel",
+      "summary": "Spreadsheets (.xlsx, .ods, .csv) with Ask AI and tabs",
+      "repo": "Hafij-BGE/craft-apps",
+      "package": "craft-excel",
+      "desktop": "craft-excel.desktop",
+      "asset_pattern": "^craft-excel_.*_amd64\\.deb$",
+      "companions": [
+        {
+          "package": "craft-apps-fonts",
+          "asset_pattern": "^craft-apps-fonts_.*_all\\.deb$"
+        }
+      ]
     }
   ]
 }
