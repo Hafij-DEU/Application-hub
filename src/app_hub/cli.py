@@ -330,6 +330,11 @@ def cmd_add(args):
     return 0
 
 
+def cmd_login_check(_args):
+    from . import login_check
+    return login_check.run()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="app-hub",
@@ -390,12 +395,17 @@ def main(argv=None):
     p.set_defaults(func=cmd_downloads)
     p = sub.add_parser("favorites", help="list favorite apps")
     p.set_defaults(func=cmd_favorites)
+    p = sub.add_parser("login-check", help="look for updates once and show a notification (runs at login)")
+    p.set_defaults(func=cmd_login_check)
 
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0].lower().endswith((".deb", ".appimage", ".flatpak", ".flatpakref")) \
             and os.path.isfile(argv[0]):
         from .gui import run
         return run([os.path.abspath(argv[0])])
+    if argv == ["--gapplication-service"]:   # D-Bus starts it for a clicked notification
+        from .gui import run
+        return run(argv)
     args = parser.parse_args(argv)
     if args.page and args.command:
         parser.error("--page is for the window; use it without a command")

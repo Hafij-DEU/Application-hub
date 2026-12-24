@@ -118,6 +118,9 @@ can't be reached, Reefora Hub shows its last answer and says so.
 **AI Install.** Add a free Gemini API key in **Menu ▸ Preferences**
 ([get one here](https://aistudio.google.com/apikey)), or set `GEMINI_API_KEY`.
 
+**Update check at login.** After you log in, Hub looks for updates of your installed apps once and shows a
+notification if there are any. Turn it off in **Menu ▸ Preferences ▸ Updates**.
+
 **Open a page directly.** `app-hub --page updates` opens the Updates page, or switches the open
 window to it. The launcher's right-click menu has the same **Updates** shortcut, which the
 Fusion Desk panel uses for its "App Update" item.

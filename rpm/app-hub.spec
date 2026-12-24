@@ -28,4 +28,6 @@ cp -a %{stage}/. %{buildroot}/
 /usr/share/applications/io.github.hafij_bge.AppHub.desktop
 /usr/share/icons/hicolor/*/apps/io.github.hafij_bge.AppHub.*
 /usr/share/polkit-1/actions/io.github.hafij_bge.AppHub.policy
+/usr/share/dbus-1/services/io.github.hafij_bge.AppHub.service
+%config(noreplace) /etc/xdg/autostart/app-hub-login-check.desktop
 %doc /usr/share/doc/app-hub

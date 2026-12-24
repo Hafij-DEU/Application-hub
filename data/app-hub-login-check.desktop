@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reefora Hub update check
+Comment=Looks for app updates once after login and shows a notification
+Exec=sh -c "sleep 45; exec app-hub login-check"
+TryExec=app-hub
+Icon=io.github.hafij_bge.AppHub
+Terminal=false
+NoDisplay=true

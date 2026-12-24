@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.11.0",
+    "date": "2026-12-24",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Reefora Hub looks for updates each time you log in and shows a notification. Click it to open the Updates page."
+      },
+      {
+        "type": "New",
+        "text": "You can turn this off in Preferences, under Updates. Nothing keeps running after the check."
+      }
+    ]
+  },
+  {
     "version": "1.10.0",
     "date": "2026-12-24",
     "changes": [

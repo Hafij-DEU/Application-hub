@@ -15,6 +15,7 @@ stage_files "$ROOT"
 
 SIZE=$(du -sk --exclude=DEBIAN "$ROOT" | cut -f1)
 sed -e "s/@VERSION@/$VERSION/" -e "s/@SIZE@/$SIZE/" debian/control > "$ROOT/DEBIAN/control"
+echo /etc/xdg/autostart/app-hub-login-check.desktop > "$ROOT/DEBIAN/conffiles"
 install -m755 debian/postrm "$ROOT/DEBIAN/postrm"
 
 dpkg-deb --root-owner-group -Zxz --build "$ROOT" "dist/app-hub_${VERSION}_all.deb"

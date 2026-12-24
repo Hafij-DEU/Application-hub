@@ -13,7 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from . import APP_ID, __version__, ai, cleaner, core, favorites, history, inventory, library, updates  # noqa: E402
-from . import planner_glass, portable, whats_new  # noqa: E402
+from . import login_check, planner_glass, portable, whats_new  # noqa: E402
 
 ICON_DIR = os.path.join(core.LIB_DIR, "icons")
 CSS = """
@@ -1958,6 +1958,13 @@ class Window(Adw.ApplicationWindow):
         look_row.connect("notify::selected", lambda r, _p: self.look.set_choice(keys[r.get_selected()]))
         look_group.add(look_row)
         page.add(look_group)
+        news = Adw.PreferencesGroup(title="Updates")
+        at_login = Adw.SwitchRow(title="Check for updates when I log in",
+                                 subtitle="Shows a notification when apps have updates; nothing keeps running",
+                                 active=login_check.enabled())
+        news.add(at_login)
+        if os.path.exists(login_check.AUTOSTART):
+            page.add(news)
         group = Adw.PreferencesGroup(
             title="AI Install (Gemini)",
             description="The key is saved in ~/.config/app-hub/settings.json, readable only by you. "
@@ -2000,6 +2007,7 @@ class Window(Adw.ApplicationWindow):
             data["gemini_model"] = model_row.get_text().strip() or ai.DEFAULT_MODEL
             data["github_token"] = gh_token.get_text().strip()
             data["use_gh_login"] = gh_login.get_active()
+            data[login_check.SETTING] = at_login.get_active()
             ai.save_settings(data)
             core.forget_token()
             self.ai_page.sync_key()

@@ -17,6 +17,8 @@ stage_files() {
         install -Dm644 "data/icons/$s.png" "$ROOT/usr/share/icons/hicolor/$s/apps/io.github.hafij_bge.AppHub.png"
     done
     install -Dm644 data/io.github.hafij_bge.AppHub.policy "$ROOT/usr/share/polkit-1/actions/io.github.hafij_bge.AppHub.policy"
+    install -Dm644 data/io.github.hafij_bge.AppHub.service "$ROOT/usr/share/dbus-1/services/io.github.hafij_bge.AppHub.service"
+    install -Dm644 data/app-hub-login-check.desktop "$ROOT/etc/xdg/autostart/app-hub-login-check.desktop"
     install -Dm644 README.md "$ROOT/usr/share/doc/app-hub/README.md"
     install -Dm644 LICENSE "$ROOT/usr/share/doc/app-hub/copyright"
     install -Dm644 THIRD_PARTY_NOTICES.md "$ROOT/usr/share/doc/app-hub/THIRD_PARTY_NOTICES.md"
