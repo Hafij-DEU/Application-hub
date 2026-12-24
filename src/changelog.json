@@ -1,0 +1,76 @@
+[
+  {
+    "version": "1.10.0",
+    "date": "2026-12-24",
+    "changes": [
+      {
+        "type": "New",
+        "text": "App Hub is now called Reefora Hub."
+      },
+      {
+        "type": "New",
+        "text": "The app has a What's new page: open it from the menu at any time."
+      },
+      {
+        "type": "New",
+        "text": "The apps in the list show their new Reefora names and icons."
+      },
+      {
+        "type": "Improved",
+        "text": "The icon you know stays, with a small coral added."
+      },
+      {
+        "type": "Improved",
+        "text": "Your settings, favorites, added apps and installed apps stay as they are."
+      }
+    ]
+  },
+  {
+    "version": "1.9.8",
+    "date": "2026-12-13",
+    "changes": [
+      {
+        "type": "Improved",
+        "text": "The Lumina Blush look is calmer: it uses the system accent colour only lightly, on selections, buttons and labels."
+      }
+    ]
+  },
+  {
+    "version": "1.9.7",
+    "date": "2026-12-12",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Lumina Blush, a new colour set for the glass look."
+      },
+      {
+        "type": "Improved",
+        "text": "The strong colour of Lumina Blush follows the system accent."
+      }
+    ]
+  },
+  {
+    "version": "1.9.6",
+    "date": "2026-12-12",
+    "changes": [
+      {
+        "type": "Fixed",
+        "text": "Everyone who already had 1.9.5 now gets the update that shows Word, PowerPoint and Excel (Craft Apps) in My Apps."
+      }
+    ]
+  },
+  {
+    "version": "1.9.5",
+    "date": "2026-12-12",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Word, PowerPoint and Excel (Craft Apps) in My Apps."
+      },
+      {
+        "type": "Improved",
+        "text": "An app that needs a second .deb file gets it installed together with the app."
+      }
+    ]
+  }
+]

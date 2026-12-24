@@ -13,11 +13,11 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from . import APP_ID, __version__, ai, cleaner, core, favorites, history, inventory, library, updates  # noqa: E402
-from . import planner_glass, portable  # noqa: E402
+from . import planner_glass, portable, whats_new  # noqa: E402
 
 ICON_DIR = os.path.join(core.LIB_DIR, "icons")
 CSS = """
-/* Theme colors only, so App Hub follows the system accent and light/dark style. */
+/* Theme colors only, so Reefora Hub follows the system accent and light/dark style. */
 .badge { font-size: 0.75em; font-weight: bold; padding: 2px 8px; border-radius: 999px;
          background: alpha(@accent_color, 0.15); color: @accent_color; }
 .log-view { font-family: monospace; font-size: 0.9em; }
@@ -38,6 +38,8 @@ CSS = """
 .app-card-icon { -gtk-icon-shadow: 0 2px 6px alpha(black, 0.18); }
 .chip { font-size: 0.8em; font-weight: 600; padding: 3px 10px; border-radius: 999px;
         background: alpha(currentColor, 0.08); }
+.new-tag { font-size: 0.75em; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+           background: #d32f2f; color: white; }
 .chip.ok { background: alpha(@success_color, 0.15); color: @success_color; }
 .chip.update { background: alpha(@accent_color, 0.18); color: @accent_color; }
 .chip.error { background: alpha(@error_color, 0.15); color: @error_color; }
@@ -557,7 +559,7 @@ class HomePage:
     def __init__(self, win):
         self.win = win
         catalog = core.load_catalog(include_library=False)
-        self.self_hub = HubSection(win, "App Hub", "This app · github.com/Hafij-DEU/Application-hub",
+        self.self_hub = HubSection(win, "Reefora Hub", "This app · github.com/Hafij-DEU/Application-hub",
                                    [a for a in catalog if a.section == "self"], wide=True)
         add_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text="Add your own app from GitHub")
         add_btn.set_child(Adw.ButtonContent(icon_name="list-add-symbolic", label="Add App"))
@@ -835,7 +837,7 @@ class AddAppDialog(Adw.Dialog):
                 return
             for i, (full, name, summary) in enumerate(targets, 1):
                 if full.lower() in known:
-                    notes.append(f"{full}: already in App Hub")
+                    notes.append(f"{full}: already in Reefora Hub")
                     continue
                 _idle(self.set_status, f"Checking {full} ({i}/{len(targets)})…", True)
                 try:
@@ -867,9 +869,9 @@ class AddAppDialog(Adw.Dialog):
             self.results.add(row)
         self.add_all_btn.set_visible(len(items) > 1)
         n = len(items)
-        known = notes and all(note.endswith("already in App Hub") for note in notes)
+        known = notes and all(note.endswith("already in Reefora Hub") for note in notes)
         self.set_status(f"Found {n} app{'s' if n != 1 else ''} with a .deb release." if n
-                        else "These apps are already in App Hub." if known
+                        else "These apps are already in Reefora Hub." if known
                         else "No installable .deb release found.")
 
     def add(self, entries, rows):
@@ -1562,7 +1564,7 @@ class AIPage:
 
         intro = Gtk.Label(wrap=True, xalign=0, label=(
             "Name an app or describe what you need. Gemini searches the web for official ways to "
-            "install it, and App Hub checks each answer against apt, the Snap Store, Flathub and "
+            "install it, and Reefora Hub checks each answer against apt, the Snap Store, Flathub and "
             "GitHub before offering it. Commands written by the AI are never run."))
         intro.add_css_class("dim-label")
         bar = Gtk.Box(spacing=8)
@@ -1798,7 +1800,7 @@ class CleanerPage:
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, application):
-        super().__init__(application=application, title="App Hub", default_width=1040, default_height=740)
+        super().__init__(application=application, title="Reefora Hub", default_width=1040, default_height=740)
         self.busy = False
         self.installed = {}          # inventory key -> SysApp
         self.inventory_loaded = False
@@ -1831,7 +1833,8 @@ class Window(Adw.ApplicationWindow):
         menu.append("Update Everything…", "win.update-everything")
         menu.append("Activity Log", "win.log")
         menu.append("Preferences", "win.preferences")
-        menu.append("About App Hub", "app.about")
+        menu.append("What's New", "app.whats-new")
+        menu.append("About Reefora Hub", "app.about")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu))
         self.busy_spinner = Gtk.Spinner(visible=False, tooltip_text="Working…")
         header.pack_end(self.busy_spinner)
@@ -1948,7 +1951,7 @@ class Window(Adw.ApplicationWindow):
         look_group = Adw.PreferencesGroup(
             title="Appearance",
             description="Lumina Glass is a violet glass look. "
-                        "Follow uses the glass chosen in Harbor Settings › Personalisation.")
+                        "Follow uses the glass chosen in Reefora Settings › Personalisation.")
         keys = [k for k, _ in planner_glass.CHOICES]
         look_row = Adw.ComboRow(title="Look", model=Gtk.StringList.new([v for _, v in planner_glass.CHOICES]))
         look_row.set_selected(keys.index(self.look.choice()))
@@ -2084,7 +2087,7 @@ class Window(Adw.ApplicationWindow):
         dialog = Adw.AlertDialog(
             heading=f"Close {what} to update?",
             body=(f"{what} {'is' if len(labels) == 1 else 'are'} open, and a snap cannot update while "
-                  f"it runs. App Hub can close {it}, update {it} and open {it} again. Save your work first.\n\n"
+                  f"it runs. Reefora Hub can close {it}, update {it} and open {it} again. Save your work first.\n\n"
                   f"Or update without closing: the new version starts the next time you open {it}."))
         dialog.add_response("cancel", "Cancel")
         dialog.add_response("ignore", "Update Without Closing")
@@ -2138,7 +2141,7 @@ class Window(Adw.ApplicationWindow):
             rows.append(row)
         if not rows:
             rows.append(Adw.ActionRow(title="No updates are ready right now", subtitle=(
-                "App Hub refreshes the package lists and installs whatever is new.")))
+                "Reefora Hub refreshes the package lists and installs whatever is new.")))
         options = Adw.PreferencesGroup(title="Options")
         system = Adw.SwitchRow(title="Include system updates", subtitle="apt update + upgrade", active=True)
         early = Adw.SwitchRow(visible=bool(staged), title=(
@@ -2301,7 +2304,7 @@ class Window(Adw.ApplicationWindow):
         "apt": "removed with apt",
         "snap": "snapd keeps a snapshot of its data unless you delete it",
         "flatpak": "removed from its Flatpak installation",
-        "appimage": "moved into App Hub's storage, so you can reinstall it from Recently Uninstalled",
+        "appimage": "moved into Reefora Hub's storage, so you can reinstall it from Recently Uninstalled",
     }
 
     def confirm_uninstall(self, apps):
@@ -2582,6 +2585,44 @@ PAGES = {"updates": "updates", "my-apps": "home", "library": "library",
          "all-apps": "apps", "ai": "ai", "cleaner": "cleaner"}
 
 
+class WhatsNewDialog(Adw.Dialog):
+    """The last releases, one card each; the latest is open, older ones open with a click."""
+
+    def __init__(self):
+        super().__init__(title="What's New", content_width=560, content_height=620)
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=12, margin_bottom=24,
+                        margin_start=18, margin_end=18)
+        tags = whats_new.tags_new()
+        for i, release in enumerate(whats_new.releases()):
+            card = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+            card.add_css_class("boxed-list")
+            head = Adw.ExpanderRow(title=f"Version {release['version']}", subtitle=release["date"], expanded=i == 0)
+            for change in release["changes"]:
+                head.add_row(self.change_row(change, tags and i == 0))
+            card.append(head)
+            cards.append(card)
+        view.set_content(Gtk.ScrolledWindow(child=cards, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.set_child(view)
+
+    @staticmethod
+    def change_row(change, new):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=10, margin_bottom=10,
+                      margin_start=14, margin_end=14)
+        labels = Gtk.Box(spacing=6)
+        kind = Gtk.Label(label=change["type"])
+        kind.add_css_class("chip")
+        labels.append(kind)
+        if new:
+            tag = Gtk.Label(label="NEW")
+            tag.add_css_class("new-tag")
+            labels.append(tag)
+        box.append(labels)
+        box.append(Gtk.Label(label=change["text"], xalign=0, wrap=True))
+        return Gtk.ListBoxRow(child=box, activatable=False)
+
+
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
@@ -2590,6 +2631,9 @@ class Application(Adw.Application):
         about = Gio.SimpleAction.new("about", None)
         about.connect("activate", self.on_about)
         self.add_action(about)
+        news = Gio.SimpleAction.new("whats-new", None)
+        news.connect("activate", self.on_whats_new)
+        self.add_action(news)
         # Exported on D-Bus, so a second `app-hub --page X` (or
         # `gapplication action io.github.hafij_bge.AppHub show-page "'updates'"`)
         # switches the running window.
@@ -2611,6 +2655,8 @@ class Application(Adw.Application):
             win.show_page(self.start_page)
             self.start_page = None
         win.present()
+        if whats_new.first_start():
+            self.on_whats_new()
 
     def do_open(self, files, _n, _hint):
         win = self.window()
@@ -2621,9 +2667,12 @@ class Application(Adw.Application):
                 GLib.idle_add(lambda p=path: win.open_file(p) and False)
                 break
 
+    def on_whats_new(self, *_):
+        WhatsNewDialog().present(self.get_active_window())
+
     def on_about(self, *_):
         about = Adw.AboutDialog(
-            application_name="App Hub", application_icon=APP_ID, version=__version__,
+            application_name="Reefora Hub", application_icon=APP_ID, version=__version__,
             developer_name="Md. Hafijur Rahman", website="https://github.com/Hafij-DEU/Application-hub",
             comments="Install, update and uninstall apps from any channel, find install methods "
                      "with AI and clean up leftovers.\n\nDeveloped by Md. Hafijur Rahman.\n"

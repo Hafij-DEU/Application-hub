@@ -7,7 +7,8 @@
   "apps": [
     {
       "id": "app-hub",
-      "name": "App Hub",
+      "name": "Reefora Hub",
+      "former_names": ["App Hub"],
       "summary": "This app: install, update and uninstall apps",
       "repo": "Hafij-DEU/Application-hub",
       "package": "app-hub",
@@ -16,7 +17,8 @@
     },
     {
       "id": "craft-suite",
-      "name": "Craft Suite",
+      "name": "Reefora Office",
+      "former_names": ["Craft Suite"],
       "summary": "Word, Slide, Spreadsheet and Markd in one window",
       "repo": "Hafij-BGE/software",
       "package": "craft-suite",
@@ -24,7 +26,8 @@
     },
     {
       "id": "draco",
-      "name": "Draco Download Manager",
+      "name": "Reefora Fetch",
+      "former_names": ["Draco Download Manager"],
       "summary": "Fast multi-connection download manager",
       "repo": "Hafij-BGE/draco-dm",
       "package": "draco-dm",
@@ -42,7 +45,8 @@
     },
     {
       "id": "docscan",
-      "name": "DocScan",
+      "name": "Reefora Scan",
+      "former_names": ["DocScan"],
       "summary": "Scan documents with your camera and export PDF",
       "repo": "Hafij-DEU/Scan",
       "package": "docscan",
@@ -66,7 +70,8 @@
     },
     {
       "id": "astra-player",
-      "name": "Astra Player",
+      "name": "Reefora Player",
+      "former_names": ["Astra Player"],
       "summary": "Video and music player with every codec built in",
       "repo": "Hafij-DEU/video-player",
       "package": "astra-player",
@@ -85,7 +90,8 @@
     },
     {
       "id": "meshdrop",
-      "name": "MeshDrop",
+      "name": "Reefora Drop",
+      "former_names": ["MeshDrop"],
       "summary": "Send files between your PC and phones, on Wi-Fi or through your own hub",
       "repo": "Hafij-DEU/multidevice-sharing",
       "package": "meshdrop",
@@ -99,19 +105,19 @@
     },
     {
       "id": "harbor-files",
-      "name": "Harbor Files",
-      "summary": "Windows 11-style file manager: tabs, preview, 7-Zip, network places, share over Wi-Fi",
+      "name": "Reefora Files",
+      "former_names": ["Harbor Files"],
+      "summary": "Fast file manager in Rust with three looks: tabs, two panes, preview, archives, network places, share over Wi-Fi",
       "repo": "Hafij-DEU/harbor",
       "package": "harbor-files",
       "desktop": "io.github.hafij_deu.Harbor.Files.desktop",
       "asset_pattern": "^harbor-files_.*\\.deb$",
-      "replaces": [
-        "harbor"
-      ]
+      "replaces": ["harbor", "astra-files"]
     },
     {
       "id": "harbor-taskmgr",
-      "name": "Harbor Task Manager",
+      "name": "Reefora Tasks",
+      "former_names": ["Harbor Task Manager"],
       "summary": "Windows 11-style Task Manager: processes, performance, Memory Sweep, zram/swap",
       "repo": "Hafij-DEU/harbor",
       "package": "harbor-taskmgr",
@@ -124,7 +130,8 @@
     },
     {
       "id": "win11-settings",
-      "name": "Harbor Settings",
+      "name": "Reefora Settings",
+      "former_names": ["Harbor Settings"],
       "summary": "Windows 11-style Settings for Ubuntu: display, sound, network, apps and updates in one place",
       "repo": "Hafij-DEU/harbor",
       "package": "win11-settings",
@@ -165,7 +172,8 @@
     },
     {
       "id": "inkwell-pdf-desktop",
-      "name": "Inkwell PDF",
+      "name": "Reefora PDF",
+      "former_names": ["Inkwell PDF"],
       "summary": "Desktop app: write on PDFs, comments, AI sidebar; saves straight into the PDF",
       "repo": "Hafij-DEU/inkwell-pdf",
       "package": "inkwell-pdf",
@@ -174,7 +182,8 @@
     },
     {
       "id": "inkwell-pdf",
-      "name": "Inkwell PDF",
+      "name": "Reefora PDF",
+      "former_names": ["Inkwell PDF"],
       "summary": "Write on PDFs like Xournal++ in Brave or Chrome, with an AI sidebar",
       "repo": "Hafij-DEU/inkwell-pdf",
       "package": "inkwell-pdf",
@@ -184,7 +193,8 @@
     },
     {
       "id": "craft-word",
-      "name": "Word",
+      "name": "Reefora Writer",
+      "former_names": ["Word"],
       "summary": "Word processor (.docx, .odt, .rtf, .md) with Ask AI and tabs",
       "repo": "Hafij-BGE/craft-apps",
       "package": "craft-word",
@@ -199,7 +209,8 @@
     },
     {
       "id": "craft-powerpoint",
-      "name": "PowerPoint",
+      "name": "Reefora Slides",
+      "former_names": ["PowerPoint"],
       "summary": "Presentations (.pptx) with Ask AI and tabs",
       "repo": "Hafij-BGE/craft-apps",
       "package": "craft-powerpoint",
@@ -214,7 +225,8 @@
     },
     {
       "id": "craft-excel",
-      "name": "Excel",
+      "name": "Reefora Sheets",
+      "former_names": ["Excel"],
       "summary": "Spreadsheets (.xlsx, .ods, .csv) with Ask AI and tabs",
       "repo": "Hafij-BGE/craft-apps",
       "package": "craft-excel",

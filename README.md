@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="data/io.github.hafij_bge.AppHub.svg" width="112" alt="App Hub icon">
+<img src="data/io.github.hafij_bge.AppHub.svg" width="112" alt="Reefora Hub icon">
 
-# App Hub
+# Reefora Hub
+
+*Formerly App Hub.*
 
 **One window to install, update and remove every app on Ubuntu:** GitHub releases, apt, Snap,
 Flatpak and AppImage, with a single password prompt for everything.
@@ -15,7 +17,7 @@ Flatpak and AppImage, with a single password prompt for everything.
 [**Download**](https://github.com/Hafij-DEU/Application-hub/releases/latest) ·
 [Features](#features) · [Install](#install) · [Command line](#command-line) · [How it works](#how-it-works)
 
-<img src="docs/screenshots/my-apps.png" width="820" alt="App Hub showing My Apps">
+<img src="docs/screenshots/my-apps.png" width="820" alt="Reefora Hub showing My Apps">
 
 </div>
 
@@ -82,18 +84,18 @@ All Apps list and AI Install do.
 
 Requires Ubuntu 24.04 or newer, or Debian 13 (Python 3.10+, GTK 4.14+, libadwaita 1.5+).
 Snap and Flatpak support turns on when `snapd` or `flatpak` is installed.
-From then on, App Hub updates itself from its own banner at the top of My Apps.
+From then on, Reefora Hub updates itself from its own banner at the top of My Apps.
 
 ### Apps in My Apps
 
 | App | What it is | Repository |
 |---|---|---|
-| Craft Suite | Word, Slide, Spreadsheet and Markd in one window | [Hafij-BGE/software](https://github.com/Hafij-BGE/software) |
-| Draco Download Manager | Fast multi-connection download manager | [Hafij-BGE/draco-dm](https://github.com/Hafij-BGE/draco-dm) |
-| DocScan | Scan documents with your camera and export PDF | [Hafij-DEU/Scan](https://github.com/Hafij-DEU/Scan) |
+| Reefora Office | Word, Slide, Spreadsheet and Markd in one window | [Hafij-BGE/software](https://github.com/Hafij-BGE/software) |
+| Reefora Fetch | Fast multi-connection download manager | [Hafij-BGE/draco-dm](https://github.com/Hafij-BGE/draco-dm) |
+| Reefora Scan | Scan documents with your camera and export PDF | [Hafij-DEU/Scan](https://github.com/Hafij-DEU/Scan) |
 | Extendo | Use an Android tablet as a second monitor | [Hafij-BGE/Second-monitor](https://github.com/Hafij-BGE/Second-monitor) |
 | Android Desk | DeX-style desktop for Android phones, no app on the phone | [Hafij-DEU/android-desk](https://github.com/Hafij-DEU/android-desk) |
-| Astra Player | Video and music player with every codec built in | [Hafij-DEU/video-player](https://github.com/Hafij-DEU/video-player) |
+| Reefora Player | Video and music player with every codec built in | [Hafij-DEU/video-player](https://github.com/Hafij-DEU/video-player) |
 | Toggle Internal Keyboard | Turn the laptop keyboard on/off; auto-fix stuck Shift | [Hafij-DEU/laptop-keyboard-toggle](https://github.com/Hafij-DEU/laptop-keyboard-toggle) |
 
 ### Extensions in My Apps
@@ -109,9 +111,9 @@ in after installing or updating one.
 ## Setup tips
 
 **GitHub sign-in (recommended).** Without it, GitHub allows only 60 update checks per hour per
-network. App Hub uses your GitHub CLI login (`gh auth login`) automatically, or a token saved in
+network. Reefora Hub uses your GitHub CLI login (`gh auth login`) automatically, or a token saved in
 **Menu ▸ Preferences** (it needs no permissions); either raises the limit to 5000. When GitHub
-can't be reached, App Hub shows its last answer and says so.
+can't be reached, Reefora Hub shows its last answer and says so.
 
 **AI Install.** Add a free Gemini API key in **Menu ▸ Preferences**
 ([get one here](https://aistudio.google.com/apikey)), or set `GEMINI_API_KEY`.
@@ -147,18 +149,18 @@ takes a JSON list of steps (`install-deb`, `apt-upgrade`, `snap-refresh`, `flatp
 strict pattern, so nothing can be passed in as an option. `app-hub-helper --simulate PLAN` prints the commands and runs apt in
 simulate mode.
 
-**GitHub releases.** App Hub picks the `.deb` asset that fits this machine (architecture first,
+**GitHub releases.** Reefora Hub picks the `.deb` asset that fits this machine (architecture first,
 then a build for this exact distro version, then a generic one) and verifies its SHA-256 against
 GitHub's digest or a `SHA256SUMS` file. To add a project, it reads the package name from the
 `.deb` header with an HTTP range request, so nothing big is downloaded. If the newest release has
 no `.deb` for this system, it offers the newest one that does. Answers are cached with ETags, so
 unchanged checks don't count against the rate limit.
 
-**GNOME Shell extensions.** Extensions come from the `.zip` on their latest release. App Hub checks
+**GNOME Shell extensions.** Extensions come from the `.zip` on their latest release. Reefora Hub checks
 that the zip holds the expected extension before installing it. A personal extension is installed
 with `gnome-extensions install` (no password); a system one goes to
 `/usr/share/gnome-shell/extensions` through the helper, which also lists it in
-`/usr/share/gdm/dconf/95-app-hub-extensions` when it belongs on the login screen. Either way App
+`/usr/share/gdm/dconf/95-app-hub-extensions` when it belongs on the login screen. Either way Reefora
 Hub turns it on in your `enabled-extensions` setting; it loads at your next login.
 
 **Your files.**

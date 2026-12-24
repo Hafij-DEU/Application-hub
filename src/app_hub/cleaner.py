@@ -100,12 +100,16 @@ def _tokens(text):
 def installed_keys(apps):
     """Names that may belong to something still installed; never offered for cleaning."""
     keys = set()
+    # A renamed app keeps its folders, so its former names stay protected too.
+    former = {c.id: c.former_names for c in core.load_catalog()}
     for line in inventory._run(["dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Package}\n"]).stdout.splitlines():
         if line.startswith("ii"):
             keys.add(line.split()[1])
     for a in apps:
         keys |= _keys_for(a.id if a.channel != "appimage" else a.name, a.name)
         keys |= _tokens(a.name) | _tokens(a.id if a.channel != "appimage" else "")
+        for name in former.get(a.hub_id, ()):
+            keys |= _keys_for(a.id, name) | _tokens(name)
         if a.desktop:
             stem = os.path.basename(a.desktop)[:-8]
             keys |= {_norm(stem)} | _tokens(stem)
@@ -232,8 +236,9 @@ def scan_leftovers(apps, removed, names=None):
     for pkg in residual_packages():
         removed_at.setdefault(pkg, 0)
     for app in core.load_catalog():
-        for k in _keys_for(app.package, app.name):
-            removed_at.setdefault(k, 0)
+        for name in (app.name, *app.former_names):
+            for k in _keys_for(app.package, name):
+                removed_at.setdefault(k, 0)
     wanted = set(removed_at) - keep - NEVER
 
     def still_used(path, key):
@@ -361,12 +366,12 @@ def scan(apps=None, cache=None, removed=None):
 
     hub_items = []
     if os.path.isdir(core.CACHE_DIR):
-        hub_items.append(Item("App Hub downloads", core.CACHE_DIR.replace(HOME, "~", 1),
+        hub_items.append(Item("Reefora Hub downloads", core.CACHE_DIR.replace(HOME, "~", 1),
                               dir_size(core.CACHE_DIR), path=core.CACHE_DIR))
     for path in sorted(glob.glob(os.path.join(inventory.REMOVED_DIR, "*"))):
         hub_items.append(Item(f"Removed AppImage: {os.path.basename(path)}",
                               "kept so it can be reinstalled", dir_size(path), selected=False, path=path))
-    groups.append(Group("hub", "App Hub storage",
+    groups.append(Group("hub", "Reefora Hub storage",
                         "Download cache and AppImages kept for reinstalling. Deleted permanently.",
                         hub_items, action="delete"))
 

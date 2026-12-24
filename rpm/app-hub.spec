@@ -14,7 +14,7 @@ Requires:       python3, python3-gobject, gtk4 >= 4.14, libadwaita >= 1.5, polki
 Recommends:     flatpak, squashfs-tools
 
 %description
-App Hub installs, updates and uninstalls the author's apps from their GitHub
+Reefora Hub (formerly App Hub) installs, updates and uninstalls the author's apps from their GitHub
 releases, lists every installed app (deb, snap, Flatpak, AppImage), installs
 AppImage and Flatpak files, and finds install methods with AI. Features that
 manage .deb packages need apt and dpkg, which RPM systems do not have.
@@ -26,6 +26,6 @@ cp -a %{stage}/. %{buildroot}/
 /usr/bin/app-hub
 /usr/lib/app-hub
 /usr/share/applications/io.github.hafij_bge.AppHub.desktop
-/usr/share/icons/hicolor/scalable/apps/io.github.hafij_bge.AppHub.svg
+/usr/share/icons/hicolor/*/apps/io.github.hafij_bge.AppHub.*
 /usr/share/polkit-1/actions/io.github.hafij_bge.AppHub.policy
 %doc /usr/share/doc/app-hub

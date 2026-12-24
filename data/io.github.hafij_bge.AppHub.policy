@@ -2,7 +2,7 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>App Hub</vendor>
+  <vendor>Reefora Hub</vendor>
   <vendor_url>https://github.com/Hafij-DEU/Application-hub</vendor_url>
   <icon_name>io.github.hafij_bge.AppHub</icon_name>
   <action id="io.github.hafij_bge.AppHub.manage">

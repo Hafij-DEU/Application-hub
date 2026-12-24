@@ -160,7 +160,7 @@ def list_apt(cache, catalog):
         found[pkg] = SysApp("apt", pkg, info.get_name() or pkg, desktop=path, icon=_icon_string(info))
     for pkg, app in found.items():
         if pkg in hub:
-            app.hub_id, app.source = hub[pkg].id, "GitHub · App Hub"
+            app.hub_id, app.source = hub[pkg].id, "GitHub · Reefora Hub"
         if cache is not None and pkg in cache and cache[pkg].installed:
             p = cache[pkg]
             app.version = p.installed.version
@@ -174,7 +174,7 @@ def list_apt(cache, catalog):
             app.version = core.installed_version(pkg) or ""
             app.source = app.source or "Deb package"
         if pkg in PROTECTED_PACKAGES:
-            app.protected = "This is App Hub itself" if pkg == "app-hub" else "Needed by the desktop"
+            app.protected = "This is Reefora Hub itself" if pkg == "app-hub" else "Needed by the desktop"
     return list(found.values())
 
 

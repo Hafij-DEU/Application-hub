@@ -83,6 +83,8 @@ class App:
     extension: str = ""                            # GNOME Shell extension UUID (installed from a release .zip)
     system: bool = False                           # extension goes to /usr/share (needs root), not ~/.local
     gdm: bool = False                              # system extension is also turned on for the login screen
+    former_names: list = field(default_factory=list)
+    # Names the app had before: still found by the command line, the search and the cleaner
     browser_extensions: list = field(default_factory=list)
     companions: list = field(default_factory=list)
     # [{"package": name, "asset_pattern": regex}]: .deb files of the same repo's release that this
@@ -201,11 +203,12 @@ def is_admin():
 
 
 def find_apps(apps, names):
-    """Match CLI names against id, package or name (case-insensitive)."""
+    """Match CLI names against id, package, name or former name (case-insensitive)."""
     found, missing = [], []
     for name in names:
         key = name.lower()
-        match = next((a for a in apps if key in (a.id, a.package, a.name.lower(), *a.replaces)), None)
+        match = next((a for a in apps if key in (
+            a.id, a.package, a.name.lower(), *(n.lower() for n in a.former_names), *a.replaces)), None)
         (found if match else missing).append(match or name)
     if missing:
         raise HubError("unknown app: " + ", ".join(missing)

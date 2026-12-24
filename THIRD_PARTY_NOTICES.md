@@ -1,6 +1,6 @@
 # Third-party notices
 
-App Hub is licensed GPL-3.0 (see LICENSE). It is plain Python and uses these system components,
+Reefora Hub is licensed GPL-3.0 (see LICENSE). It is plain Python and uses these system components,
 installed through apt and not bundled:
 
 | Component | Used for | License |
@@ -13,5 +13,5 @@ installed through apt and not bundled:
 | dpkg, apt | Installing and removing packages | GPL-2.0+ |
 
 The app icons of the Library's default apps come from the [storytold](https://github.com/storytold)
-repositories under the Apache License 2.0. Each app that App Hub installs keeps its own license.
+repositories under the Apache License 2.0. Each app that Reefora Hub installs keeps its own license.
 The optional AI install feature sends your question to Google's Gemini API with your own key.
