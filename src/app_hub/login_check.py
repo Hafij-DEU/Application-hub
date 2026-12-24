@@ -48,7 +48,7 @@ def message(apps):
     return title, ", ".join(names[:SHOWN]) + (f" and {more} more" if more > 0 else "")
 
 
-def notify(title, body):
+def notify(title, body, kind="updates", page="updates"):
     """Through the desktop's GTK notifications (GNOME), where the click works after this
     process has ended; other desktops get a plain notification."""
     from gi.repository import Gio, GLib
@@ -59,11 +59,11 @@ def notify(title, body):
     try:
         bus.call_sync(
             "org.gtk.Notifications", "/org/gtk/Notifications", "org.gtk.Notifications", "AddNotification",
-            GLib.Variant("(ssa{sv})", (APP_ID, "updates", {
+            GLib.Variant("(ssa{sv})", (APP_ID, kind, {
                 "title": GLib.Variant("s", title),
                 "body": GLib.Variant("s", body),
                 "default-action": GLib.Variant("s", "app.show-page"),
-                "default-action-target": GLib.Variant("s", "updates"),
+                "default-action-target": GLib.Variant("s", page),
             })), None, Gio.DBusCallFlags.NONE, 5000, None)
         return True
     except GLib.Error:
@@ -72,7 +72,7 @@ def notify(title, body):
         bus.call_sync(
             "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
             "Notify", GLib.Variant("(susssasa{sv}i)", (
-                "Reefora Hub", 0, APP_ID, title, body + "\nOpen Reefora Hub to update.", [],
+                "Reefora Hub", 0, APP_ID, title, body + ("\nOpen Reefora Hub to update." if page == "updates" else ""), [],
                 {"desktop-entry": GLib.Variant("s", APP_ID)}, -1)),
             None, Gio.DBusCallFlags.NONE, 5000, None)
         return True

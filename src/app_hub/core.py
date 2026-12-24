@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
+from .device_count import SERVER
 from . import __version__
 
 LIB_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -435,19 +436,28 @@ def _stale(cached, reason):
     return out
 
 
-def _get_json(url, expect=None):
-    """GET a GitHub API URL. Uses ETags: unchanged answers (304) don't count
-    against the rate limit, and the cached copy is used (marked Stale) when limited.
-    expect (dict or list): an answer of another shape counts as a failed fetch."""
-    with _api_lock:
-        cached = _api_cache_load().get(url)
-    if cached and expect and not isinstance(cached.get("data"), expect):
-        cached = None
-    req = _request(url)
+# Update checks of these accounts' apps go through the developer's server when nobody is signed in to
+# GitHub: it asks with its own token, so the 60 checks per hour and network do not apply. The files still
+# come from GitHub. When the server does not answer, GitHub is asked directly.
+MIRROR = SERVER + "/v1/github"
+MIRRORED = ("hafij-deu", "hafij-bge", "storytold")
+_mirror_off = 0.0       # not asked again before this time
+
+
+def _mirror_url(url):
+    m = re.fullmatch(re.escape(API) + r"(/repos/([^/]+)/[^/]+/releases(?:/latest)?(?:\?.*)?)", url)
+    if not m or m.group(2).lower() not in MIRRORED or time.time() < _mirror_off or github_token():
+        return None
+    return MIRROR + m.group(1)
+
+
+def _ask(source, url, cached, expect=None, timeout=20):
+    """GET `source` and keep the answer as the one for the GitHub API URL `url`."""
+    req = _request(source)
     if cached and cached.get("etag"):
         req.add_header("If-None-Match", cached["etag"])
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             try:
                 data = json.load(resp)
             except (ValueError, http.client.HTTPException) as e:
@@ -462,6 +472,28 @@ def _get_json(url, expect=None):
         if e.code == 304 and cached:
             _api_cache_store(url, cached.get("etag", ""), cached["data"])  # confirmed fresh now
             return cached["data"]
+        raise
+
+
+def _get_json(url, expect=None):
+    """GET a GitHub API URL. Uses ETags: unchanged answers (304) don't count
+    against the rate limit, and the cached copy is used (marked Stale) when limited.
+    expect (dict or list): an answer of another shape counts as a failed fetch."""
+    with _api_lock:
+        cached = _api_cache_load().get(url)
+    if cached and expect and not isinstance(cached.get("data"), expect):
+        cached = None
+    global _mirror_off
+    mirror = _mirror_url(url)
+    if mirror:
+        try:
+            return _ask(mirror, url, cached, expect, timeout=10)
+        except (OSError, http.client.HTTPException) as e:
+            if getattr(e, "code", 0) not in (404, 503):   # 503: no answer about this app only
+                _mirror_off = time.time() + 300
+    try:
+        return _ask(url, url, cached, expect)
+    except urllib.error.HTTPError as e:
         if e.code == 404:
             raise HubError("no release published") from None
         if e.code in (403, 429):

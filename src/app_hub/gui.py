@@ -13,7 +13,10 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from . import APP_ID, __version__, ai, cleaner, core, favorites, history, inventory, library, updates  # noqa: E402
-from . import login_check, planner_glass, portable, whats_new  # noqa: E402
+from . import device_count, login_check, owner, planner_glass, portable, whats_new  # noqa: E402
+
+# When this device was counted last, and whether it may be counted.
+COUNT_FILE = os.path.join(os.path.dirname(core.SETTINGS), "device-count.json")
 
 ICON_DIR = os.path.join(core.LIB_DIR, "icons")
 CSS = """
@@ -1798,6 +1801,167 @@ class CleanerPage:
 # Window
 # --------------------------------------------------------------------------
 
+class UsersPage:
+    """Admin mode only: how many devices use each app, and who asks for Full Drive access."""
+
+    def __init__(self, win):
+        self.win = win
+        self.loading = False
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        self.widget, _ = scrolled_page(self.box)
+        self.show_login()
+
+    def show(self, *widgets):
+        while child := self.box.get_first_child():
+            self.box.remove(child)
+        for w in widgets:
+            self.box.append(w)
+
+    def show_login(self, problem=""):
+        group = Adw.PreferencesGroup(
+            title="App users",
+            description="Type the owner password that you chose for the user counter. It is kept in "
+                        "~/.config/app-hub/settings.json, readable only by you.")
+        row = Adw.PasswordEntryRow(title="Password", show_apply_button=True)
+        row.connect("apply", lambda r: self.login(r.get_text().strip()))
+        group.add(row)
+        widgets = [group]
+        if problem:
+            note = Gtk.Label(label=problem, xalign=0, wrap=True)
+            note.add_css_class("error")
+            widgets.append(note)
+        self.show(*widgets)
+
+    def login(self, text):
+        if not text:
+            return
+
+        def work():
+            try:
+                owner.stats(text)
+            except owner.OwnerError as e:
+                _idle(self.show_login, str(e))
+                return
+            owner.set_password(text)
+            owner.start_watch()
+            _idle(self.load)
+        _thread(work)
+
+    def load(self):
+        if self.loading:
+            return
+        if not owner.password():
+            self.show_login()
+            return
+        self.loading = True
+
+        def work():
+            try:
+                found = owner.stats(), owner.requests()
+            except owner.WrongPassword:
+                _idle(done, None, "The password was changed. Type the new one.")
+            except owner.OwnerError as e:
+                _idle(done, None, str(e))
+            else:
+                _idle(done, found, "")
+
+        def done(found, problem):
+            self.loading = False
+            if not core.is_admin():
+                self.lock()
+            elif found:
+                self.fill(*found)
+            elif problem.startswith("The password"):
+                self.show_login(problem)
+            else:
+                again = Adw.StatusPage(icon_name="network-offline-symbolic", title="No numbers", description=problem)
+                again.set_child(text_button("Try again", self.load))
+                again.get_child().set_halign(Gtk.Align.CENTER)
+                self.show(again)
+        _thread(work)
+
+    def fill(self, stats, requests):
+        of = {s: [r for r in requests if r["state"] == s] for s in ("waiting", "accepted", "declined")}
+        waiting = len(of["waiting"])
+        self.win.users_tab.set_badge_number(waiting)
+        self.win.users_tab.set_needs_attention(waiting > 0)
+        asks = Adw.PreferencesGroup(
+            title="Full Drive access in Reefora Drop",
+            description=f"{len(of['accepted'])} accepted. Google allows 100 people for the whole life of a project.")
+        for r in of["waiting"]:
+            asks.add(self.request_row(r, ("Accept", "accepted", "suggested-action"), ("Decline", "declined", None)))
+        if not waiting:
+            asks.add(Adw.ActionRow(title="Nobody is waiting"))
+        for state, title, note, *buttons in (
+                ("accepted", "Accepted", "Take back stops new sign-ins; people who are signed in stay signed in",
+                 ("Take Back", "declined", None)),
+                ("declined", "Declined", "Deleted after 90 days", ("Accept", "accepted", None), ("Delete", "forget", None))):
+            if of[state]:
+                fold = Adw.ExpanderRow(title=f"{title} ({len(of[state])})", subtitle=note)
+                for r in of[state]:
+                    fold.add_row(self.request_row(r, *buttons))
+                asks.add(fold)
+        users = Adw.PreferencesGroup(
+            title="Devices that use each app",
+            description="One device counts once, however often it is installed or updated. "
+                        "Only versions with the counter are seen.")
+        for a in sorted(stats["apps"], key=lambda a: (-a["month"], a["app"])):
+            users.add(self.app_row(a))
+        out = Gtk.Box(halign=Gtk.Align.CENTER)
+        out.append(text_button("Forget the password on this computer", self.logout, "flat"))
+        self.show(asks, users, out)
+
+    def request_row(self, r, *buttons):
+        # an address and a note come from strangers: plain text, never markup
+        row = Adw.ActionRow(use_markup=False, title=r["email"], title_lines=2, subtitle_lines=4,
+                            subtitle=r["asked"][:10] + (f" · {r['note']}" if r["note"] else ""))
+        for label, state, style in buttons:
+            row.add_suffix(text_button(label, lambda s=state: self.answer(r, s, row), style))
+        return row
+
+    def answer(self, r, state, row):
+        row.set_sensitive(False)
+
+        def work():
+            try:
+                owner.answer(r["id"], state)
+            except owner.OwnerError as e:
+                _idle(self.win.toast, str(e))
+                _idle(row.set_sensitive, True)
+                return
+            _idle(self.load)
+        _thread(work)
+
+    @staticmethod
+    def app_row(a):
+        row = Adw.ExpanderRow(title=owner.app_name(a["app"]), subtitle=f"{a['today']:,} today")
+        number = Gtk.Label(label=f"{a['month']:,} this month", valign=Gtk.Align.CENTER)
+        number.add_css_class("chip")
+        if a["month"]:
+            number.add_css_class("ok")
+        row.add_suffix(number)
+        for title, items, key in (("System", a["systems"], "os"), ("Version", a["versions"], "version"),
+                                  ("Earlier month", a["months"], "month")):
+            for i in items:
+                line = Adw.ActionRow(title=f"{title}: {i[key]}")
+                line.add_suffix(Gtk.Label(label=f"{i['devices']:,}"))
+                row.add_row(line)
+        row.set_enable_expansion(bool(a["systems"] or a["months"]))
+        return row
+
+    def lock(self):
+        """Admin mode is off: nothing of the page stays in the window."""
+        self.win.users_tab.set_badge_number(0)
+        self.win.users_tab.set_needs_attention(False)
+        self.show()
+
+    def logout(self):
+        owner.set_password("")
+        self.win.users_tab.set_badge_number(0)
+        self.win.users_tab.set_needs_attention(False)
+        self.show_login()
+
+
 class Window(Adw.ApplicationWindow):
     def __init__(self, application):
         super().__init__(application=application, title="Reefora Hub", default_width=1040, default_height=740)
@@ -1866,12 +2030,19 @@ class Window(Adw.ApplicationWindow):
         self.stack.add_titled_with_icon(self.apps_page.widget, "apps", "All Apps", "view-grid-symbolic")
         self.stack.add_titled_with_icon(self.ai_page.widget, "ai", "AI Install", "system-search-symbolic")
         self.stack.add_titled_with_icon(self.cleaner_page.widget, "cleaner", "Cleaner", "user-trash-symbolic")
+        self.users_page = UsersPage(self)
+        self.users_tab = self.stack.add_titled_with_icon(self.users_page.widget, "users", "Users", "system-users-symbolic")
+        self.users_tab.set_visible(bool(core.admin_pin()) and core.is_admin())
         self.stack.connect("notify::visible-child-name", self.on_page)
         view.set_content(self.stack)
         view.add_bottom_bar(self.make_disk_bar())
         self.toasts.set_child(view)
         self.set_content(self.toasts)
         self.apps_page.load()
+        if owner.password():
+            if owner.unlocked():
+                self.users_page.load()
+            owner.start_watch()
         _thread(core.prune_downloads)
         self.update_disk()
         GLib.timeout_add_seconds(30, lambda: self.update_disk() or True)
@@ -1982,8 +2153,8 @@ class Window(Adw.ApplicationWindow):
         page.add(group)
         gh = Adw.PreferencesGroup(
             title="GitHub",
-            description="Without sign-in GitHub answers 60 update checks per hour per network; "
-                        "signed in it answers 5000. The token needs no permissions.")
+            description="Optional. My Apps and the Library check for updates without it. A sign-in "
+                        "raises GitHub's limit of 60 checks per hour for other GitHub apps that you add.")
         gh_login = Adw.SwitchRow(title="Use my GitHub CLI login",
                                  subtitle="Takes the token from “gh auth login” when gh is installed",
                                  active=settings.get("use_gh_login", True))
@@ -1997,6 +2168,12 @@ class Window(Adw.ApplicationWindow):
             "https://github.com/settings/personal-access-tokens/new").launch(self, None, None, None))
         gh.add(tok_link)
         page.add(gh)
+        privacy = Adw.PreferencesGroup(title="Privacy")
+        counted = Adw.SwitchRow(title=device_count.SETTING, subtitle=device_count.SETTING_HINT,
+                                active=device_count.enabled(COUNT_FILE))
+        counted.connect("notify::active", lambda r, _p: device_count.set_enabled(COUNT_FILE, r.get_active()))
+        privacy.add(counted)
+        page.add(privacy)
         if core.admin_pin():
             page.add(self.admin_group(dialog))
         dialog.add(page)
@@ -2017,9 +2194,9 @@ class Window(Adw.ApplicationWindow):
     def admin_group(self, dialog):
         """Preferences ▸ Admin: the admin PIN turns on Add App in My Apps."""
         group = Adw.PreferencesGroup(title="Admin",
-                                     description="The admin PIN shows Add App in My Apps on this computer.")
+                                     description="The admin PIN shows Add App in My Apps and the Users page on this computer.")
         pin_row = Adw.PasswordEntryRow(title="Admin PIN", show_apply_button=True)
-        on_row = Adw.ActionRow(title="Admin mode is on", subtitle="Add App is shown in My Apps")
+        on_row = Adw.ActionRow(title="Admin mode is on", subtitle="Add App and the Users page are shown")
         on_row.add_prefix(Gtk.Image(icon_name="security-high-symbolic"))
         on_row.add_suffix(text_button("Lock", lambda: set_admin(False)))
         group.add(pin_row)
@@ -2030,6 +2207,13 @@ class Window(Adw.ApplicationWindow):
             pin_row.set_visible(not admin)
             on_row.set_visible(admin)
             self.home.set_admin(admin)
+            if not admin and self.stack.get_visible_child_name() == "users":
+                self.stack.set_visible_child_name("home")
+            self.users_tab.set_visible(admin)
+            if not admin:
+                self.users_page.lock()
+            elif owner.password():
+                self.users_page.load()
 
         def set_admin(on):
             data = ai.load_settings()
@@ -2190,13 +2374,18 @@ class Window(Adw.ApplicationWindow):
     def show_page(self, name):
         """Switch to a page by its --page name (updates, my-apps, …) or stack name."""
         name = PAGES.get(name, name)
-        if self.stack.get_child_by_name(name):
+        child = self.stack.get_child_by_name(name)
+        if child and self.stack.get_page(child).get_visible():
             self.stack.set_visible_child_name(name)
+        elif name == "users" and owner.password():   # a click on the notification while locked
+            self.toast("Unlock Admin in Preferences to see the requests")
 
     def on_page(self, *_):
         self.sync_update_everything()
         if self.stack.get_visible_child_name() == "cleaner" and not self.cleaner_page.scanned:
             self.cleaner_page.scan()
+        if self.stack.get_visible_child_name() == "users":
+            self.users_page.load()
 
     def refresh_current(self):
         name = self.stack.get_visible_child_name()
@@ -2210,6 +2399,8 @@ class Window(Adw.ApplicationWindow):
             self.updates_page.check()
         elif name == "cleaner":
             self.cleaner_page.scan()
+        elif name == "users":
+            self.users_page.load()
 
     def inventory_ready(self, apps):
         self.installed = {a.key: a for a in apps}
@@ -2590,7 +2781,7 @@ class Window(Adw.ApplicationWindow):
 
 # `app-hub --page NAME` and the app.show-page action: page name -> stack page.
 PAGES = {"updates": "updates", "my-apps": "home", "library": "library",
-         "all-apps": "apps", "ai": "ai", "cleaner": "cleaner"}
+         "all-apps": "apps", "ai": "ai", "cleaner": "cleaner", "users": "users"}
 
 
 class WhatsNewDialog(Adw.Dialog):
@@ -2657,6 +2848,8 @@ class Application(Adw.Application):
         win.show_page(name)
         win.present()
 
+    counting = False
+
     def do_activate(self):
         win = self.window()
         if self.start_page:
@@ -2665,6 +2858,9 @@ class Application(Adw.Application):
         win.present()
         if whats_new.first_start():
             self.on_whats_new()
+        if not self.counting:
+            self.counting = True
+            device_count.start("reefora-hub", __version__, COUNT_FILE)
 
     def do_open(self, files, _n, _hint):
         win = self.window()

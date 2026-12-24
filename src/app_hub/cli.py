@@ -9,7 +9,7 @@ import time
 from . import __version__, core
 
 # Pages of the window for --page (gui.PAGES maps them; kept here so the CLI needs no GTK).
-PAGES = ["updates", "my-apps", "library", "all-apps", "ai", "cleaner"]
+PAGES = ["updates", "my-apps", "library", "all-apps", "ai", "cleaner", "users"]
 
 
 def _bar(done, total, label):
@@ -331,8 +331,15 @@ def cmd_add(args):
 
 
 def cmd_login_check(_args):
-    from . import login_check
+    from . import login_check, owner
+    if owner.password():
+        owner.start_watch()
     return login_check.run()
+
+
+def cmd_owner_watch(_args):
+    from . import owner
+    return owner.watch()
 
 
 def main(argv=None):
@@ -397,6 +404,8 @@ def main(argv=None):
     p.set_defaults(func=cmd_favorites)
     p = sub.add_parser("login-check", help="look for updates once and show a notification (runs at login)")
     p.set_defaults(func=cmd_login_check)
+    p = sub.add_parser("owner-watch", help="notify the developer of the apps about new access requests")
+    p.set_defaults(func=cmd_owner_watch)
 
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0].lower().endswith((".deb", ".appimage", ".flatpak", ".flatpakref")) \

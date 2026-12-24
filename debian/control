@@ -10,9 +10,9 @@ Section: admin
 Priority: optional
 Homepage: https://github.com/Hafij-DEU/Application-hub
 Description: install, update and uninstall apps from any channel
- Reefora Hub (formerly App Hub) installs and updates Reefora Office,
- Reefora Fetch, Reefora Scan, Extendo and Reefora Player from their GitHub
- releases, with SHA-256 checks.
+ Reefora Hub (formerly App Hub) installs and updates Reefora Fetch,
+ Reefora Scan, Extendo and Reefora Player from their GitHub releases, with
+ SHA-256 checks.
  .
  It also lists every installed desktop app (deb, snap, Flatpak, AppImage)
  with its channel, updates and uninstalls them, shows recently uninstalled

@@ -90,7 +90,6 @@ From then on, Reefora Hub updates itself from its own banner at the top of My Ap
 
 | App | What it is | Repository |
 |---|---|---|
-| Reefora Office | Word, Slide, Spreadsheet and Markd in one window | [Hafij-BGE/software](https://github.com/Hafij-BGE/software) |
 | Reefora Fetch | Fast multi-connection download manager | [Hafij-BGE/draco-dm](https://github.com/Hafij-BGE/draco-dm) |
 | Reefora Scan | Scan documents with your camera and export PDF | [Hafij-DEU/Scan](https://github.com/Hafij-DEU/Scan) |
 | Extendo | Use an Android tablet as a second monitor | [Hafij-BGE/Second-monitor](https://github.com/Hafij-BGE/Second-monitor) |
@@ -110,10 +109,12 @@ in after installing or updating one.
 
 ## Setup tips
 
-**GitHub sign-in (recommended).** Without it, GitHub allows only 60 update checks per hour per
-network. Reefora Hub uses your GitHub CLI login (`gh auth login`) automatically, or a token saved in
-**Menu ▸ Preferences** (it needs no permissions); either raises the limit to 5000. When GitHub
-can't be reached, Reefora Hub shows its last answer and says so.
+**GitHub sign-in (optional).** Update checks for My Apps and the Library go through the developer's
+server, which keeps GitHub's answers for ten minutes and stores nothing about you; the files come from
+GitHub itself. Other GitHub apps that you add are checked at GitHub directly, which allows 60 checks per
+hour per network. Your GitHub CLI login (`gh auth login`) or a token saved in **Menu ▸ Preferences** (it
+needs no permissions) raises that to 5000, and then every check goes to GitHub directly. When neither can
+be reached, Reefora Hub shows its last answer and says so.
 
 **AI Install.** Add a free Gemini API key in **Menu ▸ Preferences**
 ([get one here](https://aistudio.google.com/apikey)), or set `GEMINI_API_KEY`.
@@ -199,3 +200,9 @@ and `src/library-default.json` the default Library.
 The Library's default app icons (PhotoCraft, VectorCraft, FilmCraft, LightCraft, PdfCraft,
 EffectCraft, DesignCraft, WordCraft, DeckCraft, GridCraft, CADCraft, SoundCraft, FigCraft) come from
 the [storytold](https://github.com/storytold) repositories and are used under the Apache License 2.0.
+
+## Privacy
+
+Once a day the app tells the developer that one more device uses it: the app's version, the system and a
+code that changes every month. No name, file or address is stored, and nothing is sent on the first day.
+**Preferences › Privacy › Count this device** turns it off.
