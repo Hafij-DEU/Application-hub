@@ -100,8 +100,8 @@ def _tokens(text):
 def installed_keys(apps):
     """Names that may belong to something still installed; never offered for cleaning."""
     keys = set()
-    # A renamed app keeps its folders, so its former names stay protected too.
-    former = {c.id: c.former_names for c in core.load_catalog()}
+    # A renamed app keeps its folders, so its former names and packages stay protected too.
+    former = {c.id: [*c.former_names, *c.replaces] for c in core.load_catalog()}
     for line in inventory._run(["dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Package}\n"]).stdout.splitlines():
         if line.startswith("ii"):
             keys.add(line.split()[1])

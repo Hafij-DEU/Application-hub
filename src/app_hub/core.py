@@ -105,7 +105,7 @@ class App:
     def update_available(self):
         if not (self.installed and self.release and self.release.asset_url):
             return False
-        if self.renamed:
+        if self.renamed and self.installed_as != self.release_package:
             return True
         if self.installed_alt and clean_version(self.installed_alt) == self.release.version:
             return False
@@ -120,6 +120,13 @@ class App:
     def renamed(self):
         """Installed under an old package name (the update switches to the new one)."""
         return bool(self.installed_as and self.installed_as != self.package)
+
+    @property
+    def release_package(self):
+        """Package name inside the release's .deb: an old name while the newest release
+        was published before the rename."""
+        asset = self.release.asset_name if self.release else ""
+        return next((p for p in self.replaces if asset.startswith(p + "_")), self.package)
 
     @property
     def installable(self):
@@ -269,7 +276,7 @@ def refresh_installed(apps):
                 break
 
 
-_PRE = r"(?:rc|alpha|beta|pre|preview|dev)"
+_PRE = r"(?:rc|alpha|beta|pre|preview|dev|nightly)"
 _REVISION = re.compile(r"-\d+(ubuntu\d*)?$")
 
 
@@ -1097,7 +1104,7 @@ def install_user_zip(app, path, log=None):
 
 def root_steps(staged):
     """Helper plan steps for downloaded apps that need root (.deb files, system extensions)."""
-    debs = [(a.package, p) for a, p in staged if not a.is_zip]
+    debs = [(a.release_package, p) for a, p in staged if not a.is_zip]
     steps = install_plan(debs) if debs else []
     steps += [["install-extension", a.extension, p, "gdm" if a.gdm else ""]
               for a, p in staged if a.extension and a.system]

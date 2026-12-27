@@ -1,6 +1,7 @@
 """GTK 4 / libadwaita window: My Apps, Updates, Library, All Apps, AI Install and Cleaner tabs."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,7 +14,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from . import APP_ID, __version__, ai, cleaner, core, favorites, history, inventory, library, updates  # noqa: E402
-from . import device_count, login_check, owner, planner_glass, portable, whats_new  # noqa: E402
+from . import device_count, login_check, owner, planner_glass, portable, update_offer, whats_new  # noqa: E402
+from .look_options import LookOptions  # noqa: E402
 
 # When this device was counted last, and whether it may be counted.
 COUNT_FILE = os.path.join(os.path.dirname(core.SETTINGS), "device-count.json")
@@ -453,8 +455,56 @@ class HubSection:
                     if app.release is None and not app.error:
                         app.error = f"check failed ({type(e).__name__}: {e})"
                 _idle(self.sync)
+            _idle(self.offer_own_update)
             _idle(release_memory_soon)
         _thread(check)
+
+    def offer_own_update(self, asked=False):
+        """The pop-up for a new Reefora Hub: by itself once a day, or `asked` for with Check Now."""
+        own = next((a for a in self.apps if a.section == "self" and a.update_available), None)
+        if own is None or not asked and (self.win.busy or not update_offer.enabled()):
+            return
+        if self.win.get_visible_dialog() and not asked:     # What's New or another dialog is open: after it
+            if not self.offer_waits:
+                self.offer_waits = True
+                GLib.timeout_add_seconds(2, self.offer_after_dialog)
+            return
+        release = own.release
+        version = release.version
+        if not asked and not update_offer.wanted(version):
+            return
+        direct = update_offer.can_install(own)
+        dialog = Adw.AlertDialog(heading=f"Reefora Hub {version} is available",
+                                 body="\n\n".join([f"You have {__version__}.",
+                                                   *("•  " + n for n in update_offer.notes(release.notes))]))
+        dialog.add_response("skip", "Skip This Version")
+        dialog.add_response("later", "Later")
+        dialog.add_response("update", "Update" if direct else "Open Download Page")
+        dialog.set_close_response("later")
+        dialog.set_default_response("update")
+        dialog.set_response_appearance("update", Adw.ResponseAppearance.SUGGESTED)
+
+        def answer(_dialog, response):
+            if response == "skip":
+                update_offer.skip(version)
+            elif response == "update":
+                own.release = release        # the version shown, also when a check runs meanwhile
+                if direct:
+                    self.win.show_page("home")      # its card shows the download
+                    self.install([own])
+                else:
+                    Gtk.UriLauncher.new(update_offer.page(own)).launch(self.win, None, None, None)
+        dialog.connect("response", answer)
+        dialog.present(self.win)
+
+    offer_waits = False
+
+    def offer_after_dialog(self):
+        if self.win.get_visible_dialog():
+            return True
+        self.offer_waits = False
+        self.offer_own_update()
+        return False
 
     def sync(self):
         for row in self.rows.values():
@@ -1975,8 +2025,9 @@ class Window(Adw.ApplicationWindow):
         provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        # PLANNER glass look: follows Harbor Settings (~/.config/harbor/glass-apphub)
+        # PLANNER glass look: follows Reefora Settings (~/.config/harbor/glass-apphub)
         # or this app's own choice in Preferences; switches live.
+        self.look_options = None     # the Appearance rows while Preferences is open
         self.look_provider = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.look_provider,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
@@ -2114,28 +2165,60 @@ class Window(Adw.ApplicationWindow):
     def apply_look(self):
         dark = Adw.StyleManager.get_default().get_dark()
         self.look_provider.load_from_string(self.look.css_gtk4(dark))
+        if self.look_options is not None:
+            self.look_options.sync()
 
     def show_preferences(self):
         settings = ai.load_settings()
         dialog = Adw.PreferencesDialog(title="Preferences")
         page = Adw.PreferencesPage()
-        look_group = Adw.PreferencesGroup(
-            title="Appearance",
-            description="Lumina Glass is a violet glass look. "
-                        "Follow uses the glass chosen in Reefora Settings › Personalisation.")
-        keys = [k for k, _ in planner_glass.CHOICES]
-        look_row = Adw.ComboRow(title="Look", model=Gtk.StringList.new([v for _, v in planner_glass.CHOICES]))
-        look_row.set_selected(keys.index(self.look.choice()))
-        look_row.connect("notify::selected", lambda r, _p: self.look.set_choice(keys[r.get_selected()]))
-        look_group.add(look_row)
-        page.add(look_group)
+        options = LookOptions(self.look)
+        self.look_options = options
+        dialog.connect("closed", lambda *_: setattr(self, "look_options", None))
+        page.add(options.group)
         news = Adw.PreferencesGroup(title="Updates")
         at_login = Adw.SwitchRow(title="Check for updates when I log in",
                                  subtitle="Shows a notification when apps have updates; nothing keeps running",
                                  active=login_check.enabled())
-        news.add(at_login)
         if os.path.exists(login_check.AUTOSTART):
-            page.add(news)
+            news.add(at_login)
+        own_updates = Adw.SwitchRow(title="Check for new versions",
+                                    subtitle="Once a day; a new version of Reefora Hub installs only when you press Update",
+                                    active=update_offer.enabled())
+        news.add(own_updates)
+        now_row = Adw.ActionRow(title=f"Reefora Hub {__version__}", subtitle="Look for a new version")
+        now_btn = text_button("Check Now", lambda: check_now())
+        now_row.add_suffix(now_btn)
+        news.add(now_row)
+        page.add(news)
+
+        def on_own_updates(*_):
+            data = ai.load_settings()
+            data[update_offer.SETTING] = own_updates.get_active()
+            ai.save_settings(data)
+        own_updates.connect("notify::active", on_own_updates)
+
+        def check_now():
+            hub = self.home.self_hub
+            now_btn.set_sensitive(False)
+            now_row.set_subtitle("Checking…")
+
+            def work():
+                core.check_all(hub.apps)
+                _idle(checked)
+
+            def checked():
+                hub.sync()
+                now_btn.set_sensitive(True)
+                own = hub.apps[0]
+                if own.update_available:
+                    now_row.set_subtitle(f"Version {own.release.version} is available")
+                    hub.offer_own_update(asked=True)
+                elif own.release is None or own.error or own.release.stale:
+                    now_row.set_subtitle("The check failed. Try again later")
+                else:
+                    now_row.set_subtitle("Reefora Hub is up to date")
+            _thread(work)
         group = Adw.PreferencesGroup(
             title="AI Install (Gemini)",
             description="The key is saved in ~/.config/app-hub/settings.json, readable only by you. "

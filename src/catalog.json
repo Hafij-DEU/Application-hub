@@ -125,9 +125,10 @@
       "former_names": ["Harbor Settings"],
       "summary": "Windows 11-style Settings for Ubuntu: display, sound, network, apps and updates in one place",
       "repo": "Hafij-DEU/harbor",
-      "package": "win11-settings",
-      "desktop": "win11-settings.desktop",
-      "asset_pattern": "^win11-settings_.*_amd64\\.deb$"
+      "package": "reefora-settings",
+      "desktop": "reefora-settings.desktop",
+      "asset_pattern": "^(reefora|win11)-settings_.*_amd64\\.deb$",
+      "replaces": ["win11-settings"]
     },
     {
       "id": "fusion-desk-companion",

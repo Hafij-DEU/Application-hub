@@ -212,11 +212,15 @@ def install_actions(recipe, catalog=None):
                 raise core.HubError(f"{recipe.name}: latest release has no .deb for this system")
             log(f"downloading {app.release.asset_name}")
             path_box["path"] = core.download(app)
+            if ch == "hub":
+                step[1] = app.release_package
             os.replace(path_box["path"], target)
             return 0
         target = os.path.join(core.CACHE_DIR, "favorites", f"{app.id}.deb")
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        return [["install-deb", app.package if ch == "hub" else "", target]], [], fetch
+        # The release is known only after fetch, so the step is completed there.
+        step = ["install-deb", app.package if ch == "hub" else "", target]
+        return [step], [], fetch
 
     if ch == "deb-url":
         slug = re.sub(r"[^A-Za-z0-9._-]", "_", recipe.name) or "download"

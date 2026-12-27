@@ -1,5 +1,31 @@
 [
   {
+    "version": "1.12.1",
+    "date": "2026-12-27",
+    "changes": [
+      {
+        "type": "New",
+        "text": "A pop-up tells you when a new Reefora Hub is out and installs it when you press Update. You can skip a version, or turn it off in Preferences, which also has Check Now."
+      },
+      {
+        "type": "New",
+        "text": "Preferences has all glass looks: strong or soft, Lumina colours and solid. It works without Reefora Settings."
+      },
+      {
+        "type": "Improved",
+        "text": "Reefora Settings has a new package name, reefora-settings. The Hub knows both names, so updates keep coming and the new package replaces the old one."
+      },
+      {
+        "type": "Fixed",
+        "text": "A nightly build is offered the final release of the same version."
+      },
+      {
+        "type": "Fixed",
+        "text": "The cleaner keeps the folders of an app whose package was renamed."
+      }
+    ]
+  },
+  {
     "version": "1.12.0",
     "date": "2026-12-24",
     "changes": [

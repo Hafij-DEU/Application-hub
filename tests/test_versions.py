@@ -27,6 +27,8 @@ from app_hub import core
     ("v1.0.0-2", "1.0.0", False),
     ("release-2024.05", "2024.04", True),
     ("V3", "2", True),
+    ("settings-v0.5.74", "0.5.74~nightly20261227", True),    # a nightly gets the final
+    ("settings-v0.5.72", "0.5.74~nightly20261227", False),
 ])
 def test_is_newer(latest, installed, newer):
     assert core.is_newer(latest, installed) is newer

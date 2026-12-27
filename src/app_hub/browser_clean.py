@@ -4,7 +4,7 @@ grouped by kind, so the user sees exactly what goes before choosing.
   python3 browser_clean.py scan            -> JSON list of cleaner groups
   python3 browser_clean.py delete JSON     -> delete [{"paths": [...], "procs": [...]}]
 
-Shared by Harbor Settings (embedded) and App Hub (imported). Only paths
+Shared by Reefora Settings (embedded) and App Hub (imported). Only paths
 inside $HOME are ever deleted, symlinks are never followed, and a browser
 that is running is skipped (deleting under a live browser corrupts it).
 """
