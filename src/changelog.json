@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.12.2",
+    "date": "2026-12-27",
+    "changes": [
+      {
+        "type": "New",
+        "text": "Reefora Browser is in My Apps: install it, update it and uninstall it from here."
+      },
+      {
+        "type": "Improved",
+        "text": "Reefora Drop is ready for its new package name: an installed MeshDrop updates to Reefora Drop from here."
+      }
+    ]
+  },
+  {
     "version": "1.12.1",
     "date": "2026-12-27",
     "changes": [

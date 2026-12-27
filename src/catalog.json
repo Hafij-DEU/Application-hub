@@ -84,12 +84,13 @@
       "name": "Reefora Drop",
       "former_names": ["MeshDrop"],
       "summary": "Send files between your PC and phones, on Wi-Fi or through your own hub",
-      "repo": "Hafij-DEU/multidevice-sharing",
-      "package": "meshdrop",
-      "desktop": "meshdrop.desktop",
+      "repo": "Hafij-DEU/Reefora-Drop",
+      "package": "reefora-drop",
+      "desktop": "reefora-drop.desktop",
+      "replaces": ["meshdrop"],
       "browser_extensions": [
         {
-          "pattern": "meshdrop-extension-.*\\.zip",
+          "pattern": "(meshdrop|reefora-drop)-extension-.*\\.zip",
           "folder": "MeshDrop Browser Extension"
         }
       ]
@@ -182,6 +183,17 @@
       "section": "browser",
       "browser": "Inkwell PDF Browser Extension",
       "asset_pattern": "^inkwell-pdf-.*\\.zip$"
+    },
+    {
+      "id": "reefora-browser",
+      "name": "Reefora Browser",
+      "former_names": ["Astra Browser"],
+      "summary": "Fast web browser that uses less memory, with ad blocking and separate profiles",
+      "repo": "Hafij-DEU/Reefora-Browser",
+      "package": "reefora-browser",
+      "desktop": "astra-browser.desktop",
+      "asset_pattern": "^(reefora|astra)-browser_.*_amd64\\.deb$",
+      "replaces": ["astra-browser"]
     },
     {
       "id": "craft-word",

@@ -95,6 +95,7 @@ From then on, Reefora Hub updates itself from its own banner at the top of My Ap
 | Extendo | Use an Android tablet as a second monitor | [Hafij-BGE/Second-monitor](https://github.com/Hafij-BGE/Second-monitor) |
 | Android Desk | DeX-style desktop for Android phones, no app on the phone | [Hafij-DEU/android-desk](https://github.com/Hafij-DEU/android-desk) |
 | Reefora Player | Video and music player with every codec built in | [Hafij-DEU/video-player](https://github.com/Hafij-DEU/video-player) |
+| Reefora Browser | Fast web browser that uses less memory | [Hafij-DEU/Reefora-Browser](https://github.com/Hafij-DEU/Reefora-Browser) |
 | Toggle Internal Keyboard | Turn the laptop keyboard on/off; auto-fix stuck Shift | [Hafij-DEU/laptop-keyboard-toggle](https://github.com/Hafij-DEU/laptop-keyboard-toggle) |
 
 ### Extensions in My Apps
