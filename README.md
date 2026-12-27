@@ -52,11 +52,11 @@ And more:
 <table>
   <tr>
     <td><img src="docs/screenshots/updates.png" alt="Updates page"></td>
-    <td><img src="docs/screenshots/library.png" alt="Library page"></td>
+    <td><img src="docs/screenshots/cleaner.png" alt="Cleaner page"></td>
   </tr>
   <tr>
     <td align="center"><b>Updates</b>: every pending update, one by one or all at once</td>
-    <td align="center"><b>Library</b>: GitHub projects with <code>.deb</code> releases</td>
+    <td align="center"><b>Cleaner</b>: what removed apps left behind</td>
   </tr>
 </table>
 
