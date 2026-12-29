@@ -108,6 +108,15 @@ in after installing or updating one.
 | Fusion Desk | Taskbar, start menu and widgets in one panel | For your user, no password | [Hafij-DEU/Fusion-desk-gnome-extension](https://github.com/Hafij-DEU/Fusion-desk-gnome-extension) |
 | Sign-In Button | Clickable sign-in arrow on the login and lock screens | System-wide and on the login screen (asks for your password) | [Hafij-DEU/gnome-signin-button](https://github.com/Hafij-DEU/gnome-signin-button) |
 
+### Browser extensions in My Apps
+
+Unpacked into your Documents folder. The first time, load that folder with **Load unpacked** in `brave://extensions` or `chrome://extensions`.
+
+| Extension | What it is | Repository |
+|---|---|---|
+| Reefora Tools | Ask AI, reading view, read aloud and translate in the side panel | [Hafij-DEU/reefora-tools](https://github.com/Hafij-DEU/reefora-tools) |
+| Reefora PDF | Write on PDFs, with an AI sidebar | [Hafij-DEU/inkwell-pdf](https://github.com/Hafij-DEU/inkwell-pdf) |
+
 ## Setup tips
 
 **GitHub sign-in (optional).** Update checks for My Apps and the Library go through the developer's

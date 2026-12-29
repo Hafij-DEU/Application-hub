@@ -185,6 +185,16 @@
       "asset_pattern": "^inkwell-pdf-.*\\.zip$"
     },
     {
+      "id": "reefora-tools",
+      "name": "Reefora Tools",
+      "summary": "Ask AI, reading view, read aloud and translate in the side panel of Brave or Chrome",
+      "repo": "Hafij-DEU/reefora-tools",
+      "package": "reefora-tools",
+      "section": "browser",
+      "browser": "Reefora Tools Browser Extension",
+      "asset_pattern": "^reefora-tools-extension-.*\\.zip$"
+    },
+    {
       "id": "reefora-browser",
       "name": "Reefora Browser",
       "former_names": ["Astra Browser"],
